@@ -14,6 +14,7 @@ from pathlib import Path
 
 import click
 
+from geo_optimizer.cli.cloud_note import emit_cloud_note
 from geo_optimizer.cli.formatters import (
     format_audit_json,
     format_audit_text,
@@ -407,6 +408,8 @@ def audit(
         click.echo(f"✅ Report written to: {output_file}")
     else:
         click.echo(output)
+
+    emit_cloud_note(output_format, output_file)
 
     # Fix #145/#121: exit code if score < minimum threshold
     # --threshold CLI → exit 1 (standard CI convention)

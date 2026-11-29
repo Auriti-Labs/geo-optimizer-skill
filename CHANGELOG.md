@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Added
+- `geo audit`, `geo track` and `geo monitor` print one line on stderr after a text or rich report, pointing to hosted monitoring. It is shown only to a person in a terminal: never for `--format json`, `sarif`, `junit`, `github`, `html` or `pdf`, never with `--output`, never when `CI` is set, and `GEO_QUIET=1` turns it off.
+
 ---
 
 ## [4.31.0] — 2026-11-27
