@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Fixed
+- `G-DATES` no longer counts a date that appears only inside an HTML comment (for example `<!-- Published 2026-03-12 -->`) as a visible date. The 4.31.1 text-date check read comments by mistake; a page whose only date is in a comment goes back to the "Date only in structured data" warning. Pages that show the date as real text, a `<time datetime>` element or an `article:published_time` meta tag are unchanged.
+
 ---
 
 ## [4.31.1] — 2026-11-30

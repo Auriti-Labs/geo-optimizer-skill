@@ -11,6 +11,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
+from bs4.element import PreformattedString
+
 from geo_optimizer.models.config import (
     DATA_NOSNIPPET_FAIL_RATIO,
     DATA_NOSNIPPET_WARN_RATIO,
@@ -160,9 +162,16 @@ _VISIBLE_DATE_RE = re.compile(
 
 
 def _has_visible_date_text(soup) -> bool:
-    """True when the page text itself says when it was published or updated (script and style text is ignored)."""
+    """True when the page text itself says when it was published or updated.
+
+    Script and style text is ignored, and so are HTML comments (and CDATA/doctype strings): a date in a comment is not shown.
+    """
     body = soup.body or soup
-    parts = (t for t in body.find_all(string=True) if t.parent is not None and t.parent.name not in _NON_TEXT_TAGS)
+    parts = (
+        t
+        for t in body.find_all(string=True)
+        if not isinstance(t, PreformattedString) and t.parent is not None and t.parent.name not in _NON_TEXT_TAGS
+    )
     return bool(_VISIBLE_DATE_RE.search(" ".join(parts)))
 
 
