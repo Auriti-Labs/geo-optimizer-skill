@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+---
+
+## [4.31.1] — 2026-11-30
+
 ### Fixed
 - `G-DATES` counts a date written in the page text next to a word such as Published, Posted, Updated or Last modified (English) as a visible date. Before, only a `<time datetime>` element or an `article:published_time` meta tag counted, so a page that showed its date as plain text was told "Date only in structured data: show it on the page too". Such a page, with a structured date as well, moves from a warning to a pass and its Google AI score rises by 1 point; no other page is affected.
 - An `/llms.txt` answered with status 200 and an HTML page (a soft-404: the site's HTML shell served for every unknown path) is no longer counted as a found llms.txt. A body starting with `<!doctype` or `<html`, or a `text/html` content type without `text/plain`, now gives `llms.found = false` and no llms.txt points, in the sync and the response-based audit paths. Score effect: a site with such a soft-404 loses the 3 points it was wrongly given; files served as `text/plain` or markdown are unchanged.
