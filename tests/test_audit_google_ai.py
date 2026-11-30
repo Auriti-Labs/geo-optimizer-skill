@@ -186,6 +186,11 @@ def test_a_date_that_only_exists_inside_a_script_does_not_count():
     assert check_dates(page, [{"datePublished": "2026-09-12"}], NOW).status == "warn"
 
 
+def test_a_date_that_only_exists_inside_an_html_comment_does_not_count():
+    page = soup(body="<!-- Published 12 September 2026 --><p>hello</p>")
+    assert check_dates(page, [{"datePublished": "2026-09-12"}], NOW).status == "warn"
+
+
 def test_a_visible_date_without_structured_data_is_still_a_warning():
     page = soup(body="<p>Published 12 September 2026</p>")
     assert check_dates(page, [], NOW).status == "warn"
