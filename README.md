@@ -144,7 +144,7 @@ geo drift --url https://yoursite.com
 geo monitor --domain yoursite.com
 
 # Ask real AI engines whether your brand is mentioned and your domain cited.
-# AI answers vary run to run — sample each query 5x for a confidence interval.
+# AI answers vary run to run — sample each query 8x for a confidence interval.
 geo citations --brand "YourBrand" --domain yoursite.com --topic "your product category"  # 8 samples per query by default; --runs 1 for one cheap sample
 
 # Save or query archived AI answer snapshots, and score citation quality in one
