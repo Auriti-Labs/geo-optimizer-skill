@@ -8,6 +8,7 @@ All functions return dataclasses, NEVER print.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from urllib.parse import urljoin
 
 from geo_optimizer.models.config import BROWSER_USER_AGENT
@@ -106,6 +107,20 @@ def _try_browser_like_retry(url: str, result: LlmsTxtResult) -> None:
         )
 
 
+def _is_html_response(r) -> bool:
+    """True when a 200 answer for /llms.txt is an HTML page (a soft-404), not a text file.
+
+    Many hosts answer every unknown path with the site's HTML shell and status 200.
+    llms.txt is plain text or markdown, so an HTML body must not count as found.
+    """
+    headers = getattr(r, "headers", None)
+    content_type = str(headers.get("Content-Type") or "").lower() if isinstance(headers, Mapping) else ""
+    body = (getattr(r, "text", "") or "").lstrip("\ufeff").lstrip().lower()
+    if body.startswith(("<!doctype", "<html")):
+        return True
+    return "text/html" in content_type and "text/plain" not in content_type
+
+
 def _result_from_response(r, result: LlmsTxtResult) -> None:
     """Populate result fields from a 200 response (shared by both audit paths)."""
     content = r.text.lstrip("\ufeff")
@@ -168,6 +183,8 @@ def audit_llms_txt(base_url: str) -> LlmsTxtResult:
     # populate from the original 200 response (non-blocked path), or reuse the
     # retried content when the original was 403/406 but browser-like retry found it
     if r.status_code == 200 and not result.found:
+        if _is_html_response(r):
+            return result  # soft-404: an HTML page is not an llms.txt
         result.found = True
         _result_from_response(r, result)
 
@@ -216,6 +233,9 @@ def _audit_llms_from_response(r, r_full=None, url: str | None = None) -> LlmsTxt
 
     if r.status_code != 200:
         return result
+
+    if _is_html_response(r):
+        return result  # soft-404: an HTML page is not an llms.txt
 
     result.found = True
     content = r.text.lstrip("\ufeff")
