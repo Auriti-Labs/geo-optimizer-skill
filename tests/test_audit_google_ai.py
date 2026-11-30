@@ -146,3 +146,46 @@ def test_byline_checks_every_author_and_rejects_blank_names():
     blank = soup(body="<p>text</p>")
     assert check_byline(blank, [{"author": {"name": " "}}]).status == "warn"
     assert check_byline(blank, [{"author": [{"name": ""}, {"name": "Ada"}]}]).status == "pass"
+
+
+# ─── A date written in the page text counts as a visible date ────────────────
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Published 12 September 2026 by Mei Harding",
+        "Updated: 2026-07-10",
+        "Last updated March 3, 2026",
+        "Posted on 3 Mar 2026",
+        "Last modified Sept. 9, 2026",
+    ],
+)
+def test_a_plain_text_date_next_to_a_keyword_is_a_visible_date(text):
+    page = soup(body=f"<article><p>{text}</p></article>")
+    assert check_dates(page, [{"datePublished": "2026-09-12"}], NOW).status == "pass"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Published by Mei Harding",  # a keyword with no date
+        "Meeting on 12 September 2026",  # a date with no keyword
+        "Version 2026-09-12 of the policy",  # a date shape with no keyword
+    ],
+)
+def test_text_that_is_not_a_publication_date_does_not_count(text):
+    page = soup(body=f"<p>{text}</p>")
+    assert check_dates(page, [{"datePublished": "2026-09-12"}], NOW).status == "warn"
+
+
+def test_a_date_that_only_exists_inside_a_script_does_not_count():
+    page = soup(body='<script type="application/ld+json">{"note": "Published 12 September 2026"}</script><p>hello</p>')
+    assert check_dates(page, [{"datePublished": "2026-09-12"}], NOW).status == "warn"
+
+
+def test_a_visible_date_without_structured_data_is_still_a_warning():
+    page = soup(body="<p>Published 12 September 2026</p>")
+    assert check_dates(page, [], NOW).status == "warn"
