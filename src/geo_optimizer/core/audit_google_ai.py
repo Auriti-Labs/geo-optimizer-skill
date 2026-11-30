@@ -148,13 +148,36 @@ def _parse_date(value) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+# A date written in the page text next to a word like "Published" or "Last updated". English only, on purpose:
+# shortcut: other languages are not recognised, so a page in another language still gets the "structured data only"
+# warning unless it has a <time datetime> element; add a keyword list per language when a real case needs it.
+_MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_VISIBLE_DATE_RE = re.compile(
+    r"\b(?:published|posted|updated|modified|last\s+updated|last\s+modified)\b\W{0,6}(?:on\s+)?"
+    rf"(?:\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,2}}\s+{_MONTH}\.?,?\s+\d{{4}}|{_MONTH}\.?\s+\d{{1,2}},?\s+\d{{4}})",
+    re.IGNORECASE,
+)
+
+
+def _has_visible_date_text(soup) -> bool:
+    """True when the page text itself says when it was published or updated (script and style text is ignored)."""
+    body = soup.body or soup
+    parts = (t for t in body.find_all(string=True) if t.parent is not None and t.parent.name not in _NON_TEXT_TAGS)
+    return bool(_VISIBLE_DATE_RE.search(" ".join(parts)))
+
+
+_NON_TEXT_TAGS = frozenset({"script", "style", "noscript", "template"})
+
+
 def check_dates(soup, schemas: list[dict], now: datetime) -> ReadinessCheck:
     dates = [_parse_date(s.get(k)) for s in schemas if isinstance(s, dict) for k in ("datePublished", "dateModified")]
     valid = [d for d in dates if d]
     if any(d > now + timedelta(days=1) for d in valid):
         return _check("G-DATES", "fail", "Future datePublished/dateModified: Google may ignore the page dates")
-    visible = soup.find("time", attrs={"datetime": True}) or soup.find(
-        "meta", attrs={"property": re.compile(r"^article:(published|modified)_time$")}
+    visible = (
+        soup.find("time", attrs={"datetime": True})
+        or soup.find("meta", attrs={"property": re.compile(r"^article:(published|modified)_time$")})
+        or _has_visible_date_text(soup)
     )
     if valid and visible:
         return _check("G-DATES", "pass", "Visible date consistent with structured data")
