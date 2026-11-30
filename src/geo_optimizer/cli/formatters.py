@@ -427,9 +427,9 @@ def format_audit_text(result: AuditResult) -> str:
         else:
             lines.append("  ⚠️  About page not detected")
         if be.has_contact_info:
-            lines.append("  ✅ Contact information present")
+            lines.append("  ✅ Contact details in structured data")
         else:
-            lines.append("  ⚠️  Contact information missing")
+            lines.append("  ⚠️  No contact details in structured data (a visible email or phone number is not read)")
         if be.faq_depth > 0:
             lines.append(f"  ✅ {be.faq_depth} FAQs found")
         if be.has_recent_articles:
