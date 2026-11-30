@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ### Fixed
 - `G-DATES` counts a date written in the page text next to a word such as Published, Posted, Updated or Last modified (English) as a visible date. Before, only a `<time datetime>` element or an `article:published_time` meta tag counted, so a page that showed its date as plain text was told "Date only in structured data: show it on the page too". Such a page, with a structured date as well, moves from a warning to a pass and its Google AI score rises by 1 point; no other page is affected.
 
+### Changed
+- The text report no longer says "Contact information missing" for a page that shows an email or phone number but has no contact schema. It says "No contact details in structured data (a visible email or phone number is not read)", and the rich report labels the row "Contact details in schema". Detection and scores are unchanged: the signal is part of the rubric and still reads only JSON-LD (an Organization with address, telephone, email or contactPoint, or a Person with a job title or credential).
+
 ### Added
 - `geo audit`, `geo track` and `geo monitor` print one line on stderr after a text or rich report, pointing to hosted monitoring. It is shown only to a person in a terminal: never for `--format json`, `sarif`, `junit`, `github`, `html` or `pdf`, never with `--output`, never when `CI` is set, and `GEO_QUIET=1` turns it off.
 

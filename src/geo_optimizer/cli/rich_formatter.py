@@ -562,7 +562,7 @@ def _build_brand_entity_card(result: AuditResult, score: int, max_score: int) ->
     signals_text = Text("  ")
     items = [
         ("About page", be.has_about_link),
-        ("Contact info", be.has_contact_info),
+        ("Contact details in schema", be.has_contact_info),
         ("Geo schema", be.has_geo_schema or be.has_hreflang),
     ]
     for label, present in items:
