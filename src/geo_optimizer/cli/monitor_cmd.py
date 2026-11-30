@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from geo_optimizer.cli.cloud_note import emit_cloud_note
 from geo_optimizer.cli.formatters import format_monitor_json, format_monitor_text
 from geo_optimizer.core.monitor import normalize_monitor_domain, run_passive_monitor
 from geo_optimizer.models.config import DEFAULT_HISTORY_RETENTION_DAYS
@@ -70,3 +71,4 @@ def monitor(domain, output_format, output_file, cache, config_file, save_history
         return
 
     click.echo(output)
+    emit_cloud_note(output_format, output_file)

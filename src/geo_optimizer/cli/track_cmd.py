@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from geo_optimizer.cli.cloud_note import emit_cloud_note
 from geo_optimizer.cli.formatters import (
     format_history_json,
     format_history_report_html,
@@ -86,3 +87,4 @@ def track(url, show_history, report, output_format, output_file, cache, config_f
         return
 
     click.echo(output)
+    emit_cloud_note(output_format, output_file)
