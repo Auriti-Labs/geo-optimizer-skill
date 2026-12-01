@@ -15,6 +15,7 @@ _VERDICT_LINES = {
     "cited": "✅ CITED — {domain} appears among AI answer sources, but not consistently.",
     "mentioned_only": "🟡 MENTIONED ONLY — AI knows the brand but never cites {domain} as a source.",
     "invisible": "❌ INVISIBLE — AI answers neither mention {brand} nor cite {domain}.",
+    "not_measurable": "⚪ NOT MEASURABLE — this provider returns no sources, so citations of {domain} cannot be checked.",
 }
 
 _VERDICT_ADVICE = {
@@ -22,6 +23,7 @@ _VERDICT_ADVICE = {
     "cited": "Strengthen citability: statistics, quotable passages, llms.txt depth (run: geo audit).",
     "mentioned_only": "AI learned about you from third parties. Make your own pages the citable source (run: geo audit).",
     "invisible": "Start with the basics: geo audit --url https://{domain} and fix the HIGH recommendations first.",
+    "not_measurable": "Re-run with Perplexity (PERPLEXITY_API_KEY) to see which sources the answers cite.",
 }
 
 

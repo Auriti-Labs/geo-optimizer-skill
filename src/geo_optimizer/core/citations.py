@@ -60,14 +60,16 @@ def _domains_in_text(text: str) -> list[str]:
     return found
 
 
-def _verdict(domain_citation_rate: float, brand_mention_rate: float) -> str:
+def _verdict(domain_citation_rate: float, brand_mention_rate: float, sources_observable: bool = True) -> str:
     if domain_citation_rate >= _STRONG_CITATION_RATE:
         return "strong"
     if domain_citation_rate > 0:
         return "cited"
     if brand_mention_rate > 0:
         return "mentioned_only"
-    return "invisible"
+    # A provider that returns no sources cannot show that the domain is not cited: with no mention either, the
+    # honest answer is "not measurable with this provider", not "invisible".
+    return "invisible" if sources_observable else "not_measurable"
 
 
 def _wilson_interval(successes: int, n: int, z: float = _CI_Z) -> tuple[float, float]:
@@ -269,7 +271,9 @@ def run_citation_check(
     mention_ci = _wilson_interval(mentioned_count, total_answers)
     # The verdict is trustworthy only if the confidence interval does not straddle
     # a verdict boundary (a one-run check is treated as inherently unstable).
-    stable = runs > 1 and _verdict(citation_ci[0], mention_ci[0]) == _verdict(citation_ci[1], mention_ci[1])
+    stable = runs > 1 and _verdict(citation_ci[0], mention_ci[0], sources_observable) == _verdict(
+        citation_ci[1], mention_ci[1], sources_observable
+    )
 
     return CitationCheckResult(
         checked=True,
@@ -289,7 +293,7 @@ def run_citation_check(
         domain_citation_rate_ci=citation_ci,
         stable=stable,
         top_cited_domains=other_domains.most_common(5),
-        verdict=_verdict(citation_rate, mention_rate),
+        verdict=_verdict(citation_rate, mention_rate, sources_observable),
     )
 
 

@@ -920,7 +920,7 @@ class CitationCheckResult:
     domain_citation_rate_ci: tuple[float, float] = (0.0, 0.0)  # 95% Wilson interval
     stable: bool = False  # True when the CI does not straddle a verdict boundary (needs runs > 1)
     top_cited_domains: list[tuple[str, int]] = field(default_factory=list)  # (domain, count), own domain excluded
-    verdict: str = ""  # strong | cited | mentioned_only | invisible
+    verdict: str = ""  # strong | cited | mentioned_only | invisible | not_measurable
     surface: str = "api"  # answers come from a provider API, which can differ from the chat interface people use
 
 
