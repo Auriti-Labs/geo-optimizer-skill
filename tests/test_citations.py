@@ -814,3 +814,17 @@ class TestProviderWithoutSources:
         assert "not_measurable" in _VERDICT_LINES and "not_measurable" in _VERDICT_ADVICE
         line = _VERDICT_LINES["not_measurable"].format(brand="Acme", domain="acme.com")
         assert "acme.com" in line and "INVISIBLE" not in line
+
+    def test_cli_mentioned_only_without_sources_does_not_say_never_cites(self):
+        from geo_optimizer.cli.citations_cmd import _format_text
+
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = LLMResponse(text="Acme is a CRM.", model="gpt-4o-mini", provider="openai")
+            blind = run_citation_check("Acme", "acme.com", queries=["q"], provider="openai", api_key="sk-test")
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = _sonar_response("Acme is one option.", citations=["https://review-site.com/x"])
+            seen = run_citation_check("Acme", "acme.com", queries=["q"], provider="perplexity", api_key="pk-test")
+
+        assert "never cites" not in _format_text(blind)
+        assert "cannot be checked" in _format_text(blind)
+        assert "never cites" in _format_text(seen)
