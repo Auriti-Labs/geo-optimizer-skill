@@ -40,7 +40,7 @@ _SOURCE_OBSERVING_PLATFORMS = frozenset({"perplexity", "serpbase"})
 def _verdict_key(result) -> str:
     """The text key for the verdict: a mention seen through a provider without sources gets its own wording."""
     if result.verdict != "mentioned_only":
-        return result.verdict
+        return str(result.verdict)
     platform = next((e.platform for e in result.entries if e.platform), "")
     return "mentioned_only" if platform in _SOURCE_OBSERVING_PLATFORMS else "mentioned_only_unobserved"
 
