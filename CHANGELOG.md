@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+---
+
+## [4.31.2] — 2026-12-02
+
 ### Changed
 - `geo citations` and `POST /api/citations`: when the provider returns no sources (every provider except Perplexity) and the brand is not mentioned either, the verdict is the new `not_measurable` instead of `invisible`. Without sources the check cannot tell "not cited" from "sources not available". Existing verdicts keep their names and meaning (the CLI text of `mentioned_only` no longer says "never cites" when the provider returns no sources); clients that switch on `verdict` should handle the new value.
 
