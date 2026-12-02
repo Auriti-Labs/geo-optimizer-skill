@@ -59,7 +59,11 @@ def test_the_note_goes_to_stderr_and_leaves_stdout_untouched(monkeypatch):
         click.echo('{"score": 1}')
         emit_cloud_note("text")
 
-    result = CliRunner().invoke(cmd)
+    try:
+        runner = CliRunner(mix_stderr=False)  # click < 8.2 mixes stderr into stdout by default
+    except TypeError:  # click >= 8.2 removed the argument: the streams are always separate
+        runner = CliRunner()
+    result = runner.invoke(cmd)
     assert result.stdout == '{"score": 1}\n'
     assert CLOUD_NOTE in result.stderr
 
