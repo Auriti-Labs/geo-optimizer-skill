@@ -15,6 +15,12 @@ _VERDICT_LINES = {
     "cited": "✅ CITED — {domain} appears among AI answer sources, but not consistently.",
     "mentioned_only": "🟡 MENTIONED ONLY — AI knows the brand but never cites {domain} as a source.",
     "invisible": "❌ INVISIBLE — AI answers neither mention {brand} nor cite {domain}.",
+    # mentioned_only from a provider that returns no sources: "never cites" would claim more than was observed.
+    "mentioned_only_unobserved": (
+        "🟡 MENTIONED ONLY — AI answers name {brand}. This provider returns no sources, "
+        "so citations of {domain} cannot be checked."
+    ),
+    "not_measurable": "⚪ NOT MEASURABLE — this provider returns no sources, so citations of {domain} cannot be checked.",
 }
 
 _VERDICT_ADVICE = {
@@ -22,7 +28,21 @@ _VERDICT_ADVICE = {
     "cited": "Strengthen citability: statistics, quotable passages, llms.txt depth (run: geo audit).",
     "mentioned_only": "AI learned about you from third parties. Make your own pages the citable source (run: geo audit).",
     "invisible": "Start with the basics: geo audit --url https://{domain} and fix the HIGH recommendations first.",
+    "mentioned_only_unobserved": "Re-run with Perplexity (PERPLEXITY_API_KEY) to see which sources the answers cite.",
+    "not_measurable": "Re-run with Perplexity (PERPLEXITY_API_KEY) to see which sources the answers cite.",
 }
+
+
+# Providers whose answers come with the sources they used (or a SERP that lists them).
+_SOURCE_OBSERVING_PLATFORMS = frozenset({"perplexity", "serpbase"})
+
+
+def _verdict_key(result) -> str:
+    """The text key for the verdict: a mention seen through a provider without sources gets its own wording."""
+    if result.verdict != "mentioned_only":
+        return str(result.verdict)
+    platform = next((e.platform for e in result.entries if e.platform), "")
+    return "mentioned_only" if platform in _SOURCE_OBSERVING_PLATFORMS else "mentioned_only_unobserved"
 
 
 def _format_text(result) -> str:
@@ -87,8 +107,9 @@ def _format_text(result) -> str:
         competitors = ", ".join(f"{d} ({n})" for d, n in result.top_cited_domains)
         lines.append(f"Cited instead of you: {competitors}")
     lines.append("")
-    lines.append(_VERDICT_LINES[result.verdict].format(brand=result.brand, domain=result.domain))
-    lines.append(f"→ {_VERDICT_ADVICE[result.verdict].format(domain=result.domain)}")
+    key = _verdict_key(result)
+    lines.append(_VERDICT_LINES[key].format(brand=result.brand, domain=result.domain))
+    lines.append(f"→ {_VERDICT_ADVICE[key].format(domain=result.domain)}")
     lines.append("")
     if multi:
         lines.append("AI answers are non-deterministic. Track citations over time with alerts → https://geoready.dev")

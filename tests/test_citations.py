@@ -784,3 +784,47 @@ class TestProviderWithoutSources:
         assert result.no_citation_answer_rate is None
         # the mention and citation metrics are unaffected
         assert result.brand_mention_rate == 1.0
+
+    def test_no_mention_and_no_sources_is_not_measurable_not_invisible(self):
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = LLMResponse(text="Try CompetitorX.", model="gpt-4o-mini", provider="openai")
+            result = run_citation_check("Acme", "acme.com", queries=["q"], provider="openai", api_key="sk-test")
+
+        assert result.brand_mention_rate == 0.0
+        assert result.domain_citation_rate == 0.0
+        assert result.verdict == "not_measurable"
+
+    def test_mention_without_sources_keeps_its_existing_verdict(self):
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = LLMResponse(text="Acme is a CRM.", model="gpt-4o-mini", provider="openai")
+            result = run_citation_check("Acme", "acme.com", queries=["q"], provider="openai", api_key="sk-test")
+
+        assert result.verdict == "mentioned_only"
+
+    def test_perplexity_with_no_mention_is_still_invisible(self):
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = _sonar_response("Try CompetitorX.", citations=["https://competitorx.com"])
+            result = run_citation_check("Acme", "acme.com", queries=["q"], provider="perplexity", api_key="pk-test")
+
+        assert result.verdict == "invisible"
+
+    def test_the_cli_prints_the_not_measurable_verdict(self):
+        from geo_optimizer.cli.citations_cmd import _VERDICT_ADVICE, _VERDICT_LINES
+
+        assert "not_measurable" in _VERDICT_LINES and "not_measurable" in _VERDICT_ADVICE
+        line = _VERDICT_LINES["not_measurable"].format(brand="Acme", domain="acme.com")
+        assert "acme.com" in line and "INVISIBLE" not in line
+
+    def test_cli_mentioned_only_without_sources_does_not_say_never_cites(self):
+        from geo_optimizer.cli.citations_cmd import _format_text
+
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = LLMResponse(text="Acme is a CRM.", model="gpt-4o-mini", provider="openai")
+            blind = run_citation_check("Acme", "acme.com", queries=["q"], provider="openai", api_key="sk-test")
+        with patch.object(citations_mod, "query_llm") as mock_q:
+            mock_q.return_value = _sonar_response("Acme is one option.", citations=["https://review-site.com/x"])
+            seen = run_citation_check("Acme", "acme.com", queries=["q"], provider="perplexity", api_key="pk-test")
+
+        assert "never cites" not in _format_text(blind)
+        assert "cannot be checked" in _format_text(blind)
+        assert "never cites" in _format_text(seen)
