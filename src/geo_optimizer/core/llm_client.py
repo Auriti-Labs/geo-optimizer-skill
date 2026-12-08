@@ -244,7 +244,11 @@ def _query_perplexity(prompt: LLMPrompt, *, system: str, api_key: str, model: st
     try:
         resp = requests.post(
             _PERPLEXITY_API_URL,
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "X-Pplx-Integration": "geo-optimizer-skill",
+            },
             json={"model": model, "messages": messages, "max_tokens": max_tokens},
             timeout=_LLM_TIMEOUT,
         )
