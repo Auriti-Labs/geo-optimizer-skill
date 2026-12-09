@@ -81,7 +81,13 @@ def test_readme_command_count_matches_the_cli():
 
 # --- plugin loading contract: manifest, SKILL.md and call sites stay aligned --------------------
 
-_AUDIT_ENTRY_POINTS = {"run_full_audit", "run_full_audit_async", "run_all_fixes", "run_gap_analysis"}
+_AUDIT_ENTRY_POINTS = {
+    "run_full_audit",
+    "run_full_audit_async",
+    "run_all_fixes",
+    "run_gap_analysis",
+    "run_competitive_narrative_analysis",
+}
 
 
 def _name_of(node: ast.expr) -> str | None:

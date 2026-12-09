@@ -121,9 +121,10 @@ python -m pytest tests/ -q
 - **Command:** `python -m pytest tests/test_capabilities_manifest.py -q`
 - **Expected:** manifest commands equal `cli.commands`, manifest tools equal the `@mcp.tool` functions,
   executables equal `[project.scripts]`.
+- **Limitations:** the executables check needs `tomllib` (Python 3.11+) and is skipped on 3.10; a skip is not a pass.
 
 ### E16 Reference files available to a distributed skill
-- **Command:** `python -m pytest tests/test_capabilities_manifest.py::test_skill_reference_links_point_at_existing_files tests/test_check_dist.py -q`
+- **Command:** `python -m pytest tests/test_capabilities_manifest.py::test_skill_reference_links_point_at_existing_files tests/test_capabilities_manifest.py::test_plugin_copy_of_the_skill_is_identical_to_the_root_skill -q`
 - **Expected:** every `references/` link in `SKILL.md` points at a file in the repository; the plugin copy of
   `SKILL.md` equals the root file.
 - **Limitations:** the `references/` directory is not packaged in the wheel; the links are GitHub URLs, so a

@@ -133,7 +133,7 @@ def test_mcp_geo_fix_and_gap_analysis_follow_the_opt_in(monkeypatch):
         assert gap.call_args.kwargs["load_plugins"] is expected
 
 
-def test_web_gap_analysis_and_competitors_do_not_load_plugins_by_default(monkeypatch):
+def test_web_gap_analysis_does_not_load_plugins_by_default(monkeypatch):
     pytest.importorskip("starlette")
     pytest.importorskip("fastapi")
     from starlette.testclient import TestClient
