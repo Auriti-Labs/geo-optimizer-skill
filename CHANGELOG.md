@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ### Fixed
 - Third-party check plugins stay opt-in (`GEO_ENABLE_PLUGINS=1`) on every MCP tool and `geo-web` route. `geo_fix`, `geo_gap_analysis`, `POST /api/gap-analysis` and `POST /api/analyze-competitors` started their own audits with the engine default and loaded installed plugins even when the operator had not opted in. `run_all_fixes`, `run_gap_analysis` and `run_competitive_narrative_analysis` take a new `load_plugins` argument (default `True`, so the CLI and the Python API are unchanged). Operators who relied on plugin results in those four server paths must now set `GEO_ENABLE_PLUGINS=1`.
+- `MINIMAX_API_BASE_URL` must use `https://`. The MiniMax key is sent as a bearer token to that URL, and an `http://` value used to be accepted, so the key would have crossed the network in clear text. A non-https value now returns a clear error before any request is made.
 
 ---
 
