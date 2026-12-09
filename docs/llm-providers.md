@@ -29,15 +29,16 @@ geo citations --provider minimax --brand "YourBrand" --domain yoursite.com
 For the China endpoint, use `https://api.minimaxi.com/v1` with the `openai` format, or
 `https://api.minimaxi.com/anthropic` with the `anthropic` format. The global messages-format root
 is `https://api.minimax.io/anthropic`. The default model is `MiniMax-M3.1-Flash`.
-`MINIMAX_THINKING` accepts `adaptive` or `disabled`; Flash normalizes either explicit
+`MINIMAX_THINKING` accepts `adaptive` or `disabled`; M4 and Flash normalize either explicit
 setting to `adaptive`, while M3 preserves the selected mode. Leaving it unset preserves
 the API defaults: Flash adaptive; M3 adaptive on OpenAI and disabled on Anthropic.
-Effort is not configured by this client, so Flash uses the API default (`max`).
+Effort is not configured by this client, so M4 and Flash use the API default (`max`).
 
-Set `GEO_LLM_MODEL` to select M3 or an explicit custom/legacy model ID:
+Set `GEO_LLM_MODEL` to select M4, M3, or an explicit custom/legacy model ID:
 
 | Model | Context window | API input modalities | Thinking |
 |-------|----------------|----------------------|----------|
+| `MiniMax-M4` | 1,000,000 tokens | Text, image, video | `adaptive` only |
 | `MiniMax-M3.1-Flash` (default) | 1,000,000 tokens | Text, image, video | `adaptive` only |
 | `MiniMax-M3` | 1,000,000 tokens | Text, image, video | `adaptive` or `disabled` |
 
