@@ -255,7 +255,7 @@ def geo_fix(url: str, only: str = "") -> str:
     try:
         from geo_optimizer.core.fixer import run_all_fixes
 
-        plan = run_all_fixes(url=url, only=only_set)
+        plan = run_all_fixes(url=url, only=only_set, load_plugins=server_plugins_enabled())
         return _to_json(plan)
     except Exception as e:
         # Fix #314: do not expose str(e) to the client — log internally
@@ -471,7 +471,7 @@ def geo_gap_analysis(url1: str, url2: str) -> str:
     try:
         from geo_optimizer.core.gap_analysis import run_gap_analysis
 
-        result = run_gap_analysis(normalized[0], normalized[1])
+        result = run_gap_analysis(normalized[0], normalized[1], load_plugins=server_plugins_enabled())
         return _to_json(result)
     except Exception as e:
         logger.error("Error in geo_gap_analysis for %s vs %s: %s", normalized[0], normalized[1], e)

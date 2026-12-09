@@ -513,6 +513,7 @@ def run_all_fixes(
     audit_result: AuditResult | None = None,
     only: set[str] | None = None,
     project_config=None,
+    load_plugins: bool = True,
 ) -> FixPlan:
     """Orchestrator: runs audit if needed, generates all fixes.
 
@@ -521,6 +522,8 @@ def run_all_fixes(
         audit_result: Pre-computed AuditResult (avoids double audit).
         only: Set of categories to generate (e.g. {"robots", "llms"}).
               If None, generates all applicable fixes.
+        load_plugins: Whether the audit run here loads third-party check plugins. Ignored when
+              ``audit_result`` is given. Server entry points pass ``server_plugins_enabled()``.
 
     Returns:
         FixPlan with all generated fixes and estimated score.
@@ -528,7 +531,7 @@ def run_all_fixes(
     if audit_result is None:
         from geo_optimizer.core.audit import run_full_audit
 
-        audit_result = run_full_audit(url)
+        audit_result = run_full_audit(url, load_plugins=load_plugins)
 
     # Normalize URL
     base_url = audit_result.url

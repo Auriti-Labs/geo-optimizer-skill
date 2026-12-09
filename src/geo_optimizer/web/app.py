@@ -2304,6 +2304,7 @@ async def analyze_competitors(request: Request, body: CompetitorRequest):
             run_competitive_narrative_analysis,
             target_url=target_url,
             competitor_urls=valid_competitors,
+            load_plugins=server_plugins_enabled(),
         )
     except Exception as exc:
         logger.error("Competitive narrative analysis error: %s", exc)
@@ -2409,7 +2410,7 @@ async def gap_analysis(request: Request, body: GapAnalysisRequest):
     try:
         from geo_optimizer.core.gap_analysis import run_gap_analysis
 
-        result = await asyncio.to_thread(run_gap_analysis, url1=url1, url2=url2)
+        result = await asyncio.to_thread(run_gap_analysis, url1=url1, url2=url2, load_plugins=server_plugins_enabled())
 
         from geo_optimizer.core.audit import run_full_audit
         from geo_optimizer.core.gap_analysis import build_gap_analysis
