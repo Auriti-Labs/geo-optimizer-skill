@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Fixed
+- Keep thinking adaptive when a saved disabled setting is used with MiniMax-M4.
+
 ---
 
 ## [4.31.2] — 2026-12-02
