@@ -23,6 +23,8 @@ uvx --from geo-optimizer-skill geo audit --url https://yoursite.com
 
 *No install, no account, no API key. Runs in seconds.*
 
+If this saved you time, [a star on GitHub](https://github.com/auriti-labs/geo-optimizer-skill/stargazers) helps others find it.
+
 **No terminal?** Paste your URL into the browser version instead. Same engine, free, no account:
 
 [![Run the free web audit](https://img.shields.io/badge/Run_the_free_web_audit-geoready.dev-0D9488?style=for-the-badge)](https://geoready.dev/?utm_source=github&utm_medium=readme&utm_campaign=hero)
@@ -45,7 +47,7 @@ uvx --from geo-optimizer-skill geo audit --url https://yoursite.com
 
 *Also called GEO, AI SEO, or LLM SEO — same problem: an answer engine gives one response and cites a handful of sources. Ranking on Google does not make you one of them. Being reachable, parseable and quotable are conditions for being cited, not a promise of it.*
 
-**20 CLI commands** · **9 scoring categories** · **27 AI crawlers checked** · **47 content checks** · **12 MCP tools** · **8 output formats** · **2,000+ tests**
+**20 CLI commands** · **9 scoring categories** · **27 AI crawlers checked** · **47 content checks** · **12 MCP tools** · **8 output formats** · **2,900+ tests**
 
 ### What a real audit looks like
 
@@ -468,7 +470,7 @@ Yes. The MIT license permits commercial use, modification, and redistribution wi
 No. The CLI fetches only the URL you audit and any AI provider you configure with your own API key (`geo citations`). There is no telemetry, no phone-home, and no account requirement — the audit runs entirely on your machine.
 
 **How long does an audit take?**
-A single-URL audit runs in a few seconds. A sitemap batch depends on size and the `--max-urls` cap (default 25). The full test suite of 2,000+ tests runs in CI on every push across Python 3.10–3.14.
+A single-URL audit runs in a few seconds. A sitemap batch depends on size and the `--max-urls` cap (default 25). The full test suite of 2,900+ tests runs in CI on every push across Python 3.10–3.14.
 
 **Can I use it in CI/CD?**
 Yes. The GitHub Action fails the build below a score threshold and can emit SARIF findings for the GitHub Security tab. Any CI that runs Python works (GitLab, Jenkins, CircleCI), and `geo drift --fail-on warning` catches regressions between deploys.
@@ -498,7 +500,7 @@ Focused release waves, not noisy patches: 113 releases since February 2026, curr
 ```bash
 git clone https://github.com/Auriti-Labs/geo-optimizer-skill.git
 cd geo-optimizer-skill && pip install -e ".[dev]"
-pytest tests/ -v   # 2,000+ tests, HTTP mocked
+pytest tests/ -v   # 2,900+ tests, HTTP mocked
 ```
 
 [Bug reports](https://github.com/Auriti-Labs/geo-optimizer-skill/issues/new?template=bug_report.yml) · [Feature requests](https://github.com/Auriti-Labs/geo-optimizer-skill/issues/new?template=feature_request.yml) · [CONTRIBUTING.md](CONTRIBUTING.md)
