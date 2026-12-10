@@ -6,7 +6,7 @@
 
 ### The open-source **Answer Engine Optimization (AEO)** & **Generative Engine Optimization (GEO)** toolkit.
 
-**GEO Optimizer** is the open-source engine behind **[GeoReady](https://geoready.dev/?utm_source=github&utm_medium=readme&utm_campaign=entity)**, the hosted AI visibility audit at geoready.dev. Run it here from the terminal, or in the browser on geoready.dev.
+**GEO Optimizer** (`geo-optimizer-skill`, by Auriti Labs) is the open-source engine behind **[GeoReady](https://geoready.dev/?utm_source=github&utm_medium=readme&utm_campaign=entity)**, the hosted AI visibility audit at geoready.dev. Run it here from the terminal, or in the browser on geoready.dev.
 
 One command scores any website 0–100 on how ready it is for **ChatGPT, Perplexity, Gemini, Claude, and Google AI Overviews** to crawl and read it, then tells you exactly what to fix. The score measures technical readiness, not whether an engine will cite you.
 
