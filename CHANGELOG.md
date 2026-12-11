@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Added
+- `geo audit --urls-file FILE`: batch audit from a text or CSV list of URLs (first column, one per row) instead of a sitemap. Same report, `--max-urls` and `--concurrency` as `--sitemap`; every URL goes through the public-URL check and the ones refused are reported and skipped. Text or JSON output only.
+
 ---
 
 ## [4.31.2] — 2026-12-02

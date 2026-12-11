@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import csv
 from collections import Counter
+from pathlib import Path
 
 from geo_optimizer.core.audit import run_full_audit, run_full_audit_async
 from geo_optimizer.core.llms_generator import fetch_sitemap
 from geo_optimizer.core.scoring import get_score_band
 from geo_optimizer.models.config import BATCH_URL_TIMEOUT_SECONDS, DEFAULT_SCORE_VERSION
 from geo_optimizer.models.results import AuditResult, BatchAuditPageResult, BatchAuditResult
+from geo_optimizer.utils.validators import normalize_url_scheme, validate_public_url
 
 _DEFAULT_BATCH_MAX_URLS = 50
 _DEFAULT_BATCH_CONCURRENCY = 5
 _TOP_PAGE_LIMIT = 5
+_URLS_FILE_MAX_BYTES = 1_000_000  # a 1 MB list is about 20k rows, far above any --max-urls
 
 
 def run_batch_audit(
@@ -77,6 +81,69 @@ async def run_batch_audit_async(
         discovered_urls=len(sitemap_entries),
         page_results=page_results,
     )
+
+
+def read_urls_file(path: str | Path) -> tuple[list[str], list[tuple[str, str]]]:
+    """Read URLs from a text or CSV file: one URL per row, first column only.
+
+    Blank rows, ``#`` comments and a first row reading ``url``/``urls`` are skipped.
+    A bare domain gets ``https://``. Each URL goes through ``validate_public_url``;
+    the ones refused are returned apart as ``(value, reason)`` so the caller can say so.
+    Duplicates are dropped, order is kept.
+    """
+    file_path = Path(path)
+    if file_path.stat().st_size > _URLS_FILE_MAX_BYTES:
+        raise ValueError(f"URL file is larger than {_URLS_FILE_MAX_BYTES} bytes")
+    urls: list[str] = []
+    refused: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    with file_path.open(newline="", encoding="utf-8-sig") as handle:
+        for index, row in enumerate(csv.reader(handle)):
+            value = row[0].strip() if row else ""
+            if not value or value.startswith("#"):
+                continue
+            if index == 0 and value.lower() in {"url", "urls"}:
+                continue
+            candidate = normalize_url_scheme(value)
+            safe, reason = validate_public_url(candidate)
+            if not safe:
+                refused.append((value, reason or "not allowed"))
+            elif candidate not in seen:
+                seen.add(candidate)
+                urls.append(candidate)
+    return urls, refused
+
+
+def run_batch_audit_urls(
+    urls: list[str],
+    *,
+    source: str = "urls-file",
+    use_cache: bool = False,
+    project_config=None,
+    max_urls: int = _DEFAULT_BATCH_MAX_URLS,
+    concurrency: int = _DEFAULT_BATCH_CONCURRENCY,
+    score_version: int = DEFAULT_SCORE_VERSION,
+    load_plugins: bool = True,
+) -> BatchAuditResult:
+    """Run a batch audit on a list of URLs that already passed ``validate_public_url``."""
+    if max_urls <= 0:
+        raise ValueError("max_urls must be greater than 0")
+    if concurrency <= 0:
+        raise ValueError("concurrency must be greater than 0")
+    selected = list(dict.fromkeys(urls))[:max_urls]
+    if not selected:
+        raise ValueError("No URLs to audit")
+    page_results = asyncio.run(
+        _audit_urls(
+            selected,
+            use_cache=use_cache,
+            project_config=project_config,
+            concurrency=concurrency,
+            score_version=score_version,
+            load_plugins=load_plugins,
+        )
+    )
+    return _aggregate_batch_result(sitemap_url=source, discovered_urls=len(set(urls)), page_results=page_results)
 
 
 def _select_urls(sitemap_entries, *, max_urls: int) -> list[str]:
