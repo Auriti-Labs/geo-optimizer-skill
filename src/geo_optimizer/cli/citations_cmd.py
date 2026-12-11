@@ -9,6 +9,7 @@ from dataclasses import asdict
 import click
 
 from geo_optimizer.core.citations import normalize_domain, resolve_provider, run_citation_check
+from geo_optimizer.models.config import SERP_PROVIDERS
 
 _VERDICT_LINES = {
     "strong": "🏆 STRONG — AI engines cite {domain} as a source in most answers.",
@@ -34,7 +35,7 @@ _VERDICT_ADVICE = {
 
 
 # Providers whose answers come with the sources they used (or a SERP that lists them).
-_SOURCE_OBSERVING_PLATFORMS = frozenset({"perplexity", "serpbase"})
+_SOURCE_OBSERVING_PLATFORMS = frozenset({"perplexity", *SERP_PROVIDERS})
 
 
 def _verdict_key(result) -> str:
@@ -134,16 +135,17 @@ def _format_text(result) -> str:
     type=click.IntRange(1, 20),
     default=8,
     show_default=True,
-    help="Ask each query this many times. AI answers vary run to run; >1 gives a confidence interval. Costs runs x queries API calls (use --runs 1 for a single, cheap sample). Ignored with --provider serpbase.",
+    help="Ask each query this many times. AI answers vary run to run; >1 gives a confidence interval. Costs runs x queries API calls (use --runs 1 for a single, cheap sample). Ignored with the SERP providers (e.g. --provider serpbase).",
 )
 @click.option(
     "--provider",
-    type=click.Choice(["perplexity", "openai", "anthropic", "groq", "minimax", "gemini", "deepseek", "serpbase"]),
+    type=click.Choice(["perplexity", "openai", "anthropic", "groq", "minimax", "gemini", "deepseek", *SERP_PROVIDERS]),
     default=None,
     help=(
         "AI provider (default: perplexity if PERPLEXITY_API_KEY is set, else auto-detect). "
-        "'serpbase' observes the real Google SERP + AI Overview instead of asking an LLM "
-        "(requires SERPBASE_API_KEY, never auto-detected — must be passed explicitly)."
+        f"{', '.join(repr(n) for n in SERP_PROVIDERS)} observe the real Google SERP + AI Overview instead of "
+        f"asking an LLM (key from {', '.join(v['env_var'] for v in SERP_PROVIDERS.values())}; "
+        "never auto-detected, must be passed explicitly)."
     ),
 )
 @click.option(
@@ -180,8 +182,10 @@ def citations(brand, domain, topic, queries, runs, provider, output_format, outp
             "   Set PERPLEXITY_API_KEY (recommended: real web citations from Sonar)\n"
             "   or OPENAI_API_KEY / ANTHROPIC_API_KEY / GROQ_API_KEY / MINIMAX_API_KEY /\n"
             "   GEMINI_API_KEY / DEEPSEEK_API_KEY.\n"
-            "   Or set SERPBASE_API_KEY and pass --provider serpbase to observe the real\n"
-            "   Google SERP + AI Overview instead of asking an LLM.",
+            "   Or set a SERP provider key ("
+            + ", ".join(v["env_var"] for v in SERP_PROVIDERS.values())
+            + ") and pass\n"
+            "   --provider with its name to observe the real Google SERP + AI Overview instead of asking an LLM.",
             err=True,
         )
         sys.exit(1)
