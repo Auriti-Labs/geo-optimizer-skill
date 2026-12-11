@@ -7,6 +7,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Removed
+- `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
+- `content/` (published article list and two drafts) and `LOCAL_SETUP.md` (an Italian setup note that nothing linked to).
+- `.claude/agents/`: ten maintainer agent instruction files that were tracked although `.gitignore` lists `.claude/`. They are not part of the engine or its documentation.
+
 ### Fixed
 - `docs/json-contract.md` (and its packaged copy in `src/geo_optimizer/web/docs/json-contract.md`) no longer leaves the web API unverified: calling `POST /api/audit` and `GET /api/audit` with `run_full_audit` mocked shows the web API returns `bot_blocks` but not `run_timestamp` (`timestamp` carries the same instant; `run_timestamp` stays CLI-JSON-only). No API behaviour changes; web tests pin both keys (#794).
 
