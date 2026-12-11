@@ -11,6 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 - A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.
 - A "What reviewers check" section in `CONTRIBUTING.md`: Python floor, future annotations, no output from `core/`, constants in config, offline tests, scoring and wording rules.
 
+### Changed
+- `geo citations`: the SERP providers (today only `serpbase`) are now listed in one table, `SERP_PROVIDERS` in `models/config.py`. The provider choice, the key lookup, the missing-key messages and the check itself read from it, so a second provider needs a table entry and a query function, not a copy of the serpbase branch. No change in behaviour or output for `serpbase`.
+
 ### Removed
 - `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
 - `content/` (published article list and two drafts) and `LOCAL_SETUP.md` (an Italian setup note that nothing linked to).
