@@ -106,3 +106,27 @@ Two things this provider does differently from the rest:
   defensively — a query without one still runs the citation check against the organic results,
   it just won't have an AI Overview signal to add. How often it actually surfaces is logged
   (`serpbase: AI Overview present in N/M queries`) rather than promised.
+
+## DataForSEO (Google SERP + AI Overview)
+
+`--provider dataforseo` is a second source of the same kind as SerpBase: it runs a real Google search through
+[DataForSEO](https://dataforseo.com/) and reads the organic results and the AI Overview block when Google renders
+one. It asks the live endpoint for the asynchronous AI Overview too, because part of them load after the page.
+
+```bash
+export DATAFORSEO_CREDENTIALS="login:password"   # your DataForSEO API login and password
+geo citations --provider dataforseo --brand "YourBrand" --domain yoursite.com
+```
+
+Bring-your-own-account and paid per request: see DataForSEO's own [pricing](https://dataforseo.com/pricing) and
+[terms of service](https://dataforseo.com/terms-of-service), which you accept as the account holder. Never
+auto-detected: `DATAFORSEO_CREDENTIALS` alone does nothing unless `--provider dataforseo` is passed.
+
+How it differs from SerpBase:
+
+- The credentials are one value, `login:password`, sent as HTTP Basic authentication. They are not placed in a URL,
+  a log line or an error message.
+- The search runs for the United States and the language of `hl` (default English); the country is not configurable.
+- One attempt per query, no retry. A query with no results counts as an answer without an AI Overview, not as an
+  error; any other failure is reported for that query.
+- As with SerpBase, only the AI Overview sources count as a citation, and `--runs` is not multiplied.

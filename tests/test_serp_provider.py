@@ -133,3 +133,97 @@ class TestQuerySerpbase:
 
         # First call has no prior _last_call_at within the window, second should sleep.
         assert len(sleep_calls) >= 1
+
+
+# ─── DataForSEO provider ─────────────────────────────────────────────────────
+
+
+def _dfs_post(payload, *, status=200, captured=None):
+    """A fake requests.post for DataForSEO: records the call, returns `payload`."""
+
+    def _post(url, auth=None, json=None, timeout=None):
+        assert url == serp_provider.DATAFORSEO_API_URL
+        if captured is not None:
+            captured.update(auth=auth, json=json, timeout=timeout)
+        resp = Mock()
+        resp.status_code = status
+        resp.json.return_value = payload
+        if status >= 400:
+            import requests
+
+            err = requests.HTTPError(f"{status} error for url: {url}")
+            err.response = resp
+            resp.raise_for_status.side_effect = err
+        return resp
+
+    return _post
+
+
+def _dfs_task(items, code=20000):
+    return {"tasks": [{"status_code": code, "result": [{"items": items}]}]}
+
+
+class TestQueryDataforseo:
+    def test_ai_overview_organic_and_sources(self, monkeypatch):
+        captured: dict = {}
+        items = [
+            {"type": "organic", "title": "Acme", "url": "https://acme.com/", "description": "Acme CRM"},
+            {"type": "people_also_ask"},
+            {
+                "type": "ai_overview",
+                "markdown": "Acme is a CRM.",
+                "references": [
+                    {"url": "https://acme.com/a#:~:text=Acme%20is"},
+                    {"url": "https://www.google.com/search?q=x"},
+                    {"url": "https://other.com/b"},
+                ],
+            },
+        ]
+        monkeypatch.setattr("requests.post", _dfs_post(_dfs_task(items), captured=captured))
+        res = serp_provider.query_dataforseo("best crm", api_key="user:secret")
+        assert res.error is None and res.ai_overview_present
+        assert res.ai_overview_text == "Acme is a CRM."
+        assert res.ai_overview_sources == ["https://acme.com/a", "https://other.com/b"]
+        assert res.organic == [SerpResult(title="Acme", url="https://acme.com/", snippet="Acme CRM")]
+        body = captured["json"][0]
+        assert captured["auth"] == ("user", "secret")
+        assert body["keyword"] == "best crm" and body["load_async_ai_overview"] is True
+
+    def test_text_is_joined_when_there_is_no_markdown(self, monkeypatch):
+        items = [
+            {"type": "ai_overview", "items": [{"text": "One."}, {"text": "Two.", "links": [{"url": "https://a.com"}]}]}
+        ]
+        monkeypatch.setattr("requests.post", _dfs_post(_dfs_task(items)))
+        res = serp_provider.query_dataforseo("q", api_key="u:p")
+        assert res.ai_overview_text == "One.\n\nTwo." and res.ai_overview_sources == ["https://a.com"]
+
+    def test_no_ai_overview_is_a_valid_answer(self, monkeypatch):
+        items = [{"type": "organic", "title": "T", "url": "https://t.com", "description": "d"}]
+        monkeypatch.setattr("requests.post", _dfs_post(_dfs_task(items)))
+        res = serp_provider.query_dataforseo("q", api_key="u:p")
+        assert res.error is None and not res.ai_overview_present and len(res.organic) == 1
+
+    def test_no_results_status_is_not_an_error(self, monkeypatch):
+        monkeypatch.setattr("requests.post", _dfs_post({"tasks": [{"status_code": 40102, "result": None}]}))
+        res = serp_provider.query_dataforseo("q", api_key="u:p")
+        assert res == SerpResponse()
+
+    @pytest.mark.parametrize("payload", [{"tasks": [{"status_code": 40100}]}, {"tasks": []}, {}, []])
+    def test_task_errors_and_malformed_bodies_return_an_error(self, monkeypatch, payload):
+        monkeypatch.setattr("requests.post", _dfs_post(payload))
+        res = serp_provider.query_dataforseo("q", api_key="u:p")
+        assert res.error and not res.ai_overview_present
+
+    def test_http_error_hides_credentials(self, monkeypatch):
+        monkeypatch.setattr("requests.post", _dfs_post({}, status=401))
+        res = serp_provider.query_dataforseo("q", api_key="user:hunter2")
+        assert res.error == "HTTPError (HTTP 401)"
+        assert "hunter2" not in res.error and "user" not in res.error.replace("HTTPError", "")
+
+    @pytest.mark.parametrize("key", ["", "nopassword", ":pw", "login:"])
+    def test_malformed_credentials_do_not_call_the_api(self, monkeypatch, key):
+        def _boom(*a, **k):
+            raise AssertionError("no request expected")
+
+        monkeypatch.setattr("requests.post", _boom)
+        assert "login:password" in serp_provider.query_dataforseo("q", api_key=key).error
