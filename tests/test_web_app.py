@@ -270,6 +270,39 @@ def test_get_audit_senza_url_ritorna_422(client):
     assert response.status_code == 422
 
 
+# ─── Test: bot_blocks / run_timestamp nel contratto web (#794) ─────────────────
+
+
+def test_post_audit_web_api_includes_bot_blocks_but_not_run_timestamp(client):
+    """POST /api/audit espone bot_blocks (verbatim) ma non run_timestamp: l'istante è in timestamp."""
+    mock_result = _make_mock_audit_result()
+    mock_result.bot_blocks = [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        response = client.post("/api/audit", json={"url": "https://example.com"})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["bot_blocks"] == [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+    assert "run_timestamp" not in data
+    assert data["timestamp"] == mock_result.timestamp
+
+
+def test_get_audit_web_api_includes_bot_blocks_but_not_run_timestamp(client):
+    """GET /api/audit ha lo stesso contratto di POST: bot_blocks presente, run_timestamp assente."""
+    mock_result = _make_mock_audit_result()
+    mock_result.bot_blocks = [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        response = client.get("/api/audit?url=https://example.com")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["bot_blocks"] == [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+    assert "run_timestamp" not in data
+    assert data["timestamp"] == mock_result.timestamp
+
+
 # ─── Test: cache ─────────────────────────────────────────────────────────────
 
 
