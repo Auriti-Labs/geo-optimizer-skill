@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ## [Unreleased]
 
 ### Removed
+- `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
 - `.claude/agents/`: ten maintainer agent instruction files that were tracked although `.gitignore` lists `.claude/`. They are not part of the engine or its documentation.
 
 ---
