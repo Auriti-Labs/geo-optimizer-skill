@@ -4,6 +4,7 @@ Copre: 403->retry 200, 403->retry 403, 406, non-403 senza retry, fallback HTML,
 warning "blocked", e il ramo blocked_by_cdn in generate_llms_fix.
 Stile AAA, mock su fetch_url, nessuna rete reale (AGENTS.md).
 """
+
 from unittest.mock import MagicMock, patch
 
 from geo_optimizer.core.audit_llms import (

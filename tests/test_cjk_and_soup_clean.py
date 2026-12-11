@@ -110,17 +110,12 @@ class TestNegativeSignalsStyleLeak:
     def test_noscript_menu_not_counted_as_boilerplate_with_soup_clean(self):
         menu = "home about pricing contact blog careers login signup " * 40
         real = "real article body sentence " * 40
-        html = (
-            f"<html><body><noscript>{menu}</noscript>"
-            f"<main>{real}</main></body></html>"
-        )
+        html = f"<html><body><noscript>{menu}</noscript><main>{real}</main></body></html>"
         soup = BeautifulSoup(html, "html.parser")
         soup_clean = BeautifulSoup(html, "html.parser")
         for tag in soup_clean(["script", "style", "noscript", "template"]):
             tag.decompose()
-        clean = audit_negative_signals(
-            soup, html, _content(), _meta(), SchemaResult(), soup_clean=soup_clean
-        )
+        clean = audit_negative_signals(soup, html, _content(), _meta(), SchemaResult(), soup_clean=soup_clean)
         assert clean.boilerplate_ratio <= 0.1
 
     def test_backward_compatible_without_soup_clean(self):
