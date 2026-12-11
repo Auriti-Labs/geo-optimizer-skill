@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 - `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
 - `content/` (published article list and two drafts) and `LOCAL_SETUP.md` (an Italian setup note that nothing linked to).
 - `.claude/agents/`: ten maintainer agent instruction files that were tracked although `.gitignore` lists `.claude/`. They are not part of the engine or its documentation.
+- `render.yaml` and `Dockerfile.web`: the Render blueprint for the web demo, which answers 503, and its image. The demo link is gone from `site/llms.txt`. The `Dockerfile` for the CLI is unchanged.
+- `src/geo_optimizer/web/templates/privacy.html`: a template that said data is stored on Render.com. Its route is commented out in `web/app.py`, so it was not served.
 
 ---
 
