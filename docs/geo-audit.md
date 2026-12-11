@@ -71,6 +71,9 @@ geo audit --sitemap https://yoursite.com/sitemap.xml --max-urls 25
 # Batch audit as JSON
 geo audit --sitemap https://yoursite.com/sitemap.xml --format json
 
+# Batch audit from a list (one URL per row, first column of a CSV)
+geo audit --urls-file urls.csv --max-urls 25
+
 # Compare with the legacy v1 rubric
 geo audit --url https://yoursite.com --score-version 1
 ```
@@ -81,6 +84,7 @@ geo audit --url https://yoursite.com --score-version 1
 |------|----------|-------------|
 | `--url` | Yes* | Full URL of the site to audit (must include `https://`) |
 | `--sitemap` | Yes* | XML sitemap URL to audit multiple pages in one run |
+| `--urls-file` | Yes* | Text or CSV file with one URL per row (first column) to audit multiple pages in one run, instead of `--sitemap`. A first row reading `url`, blank rows and `#` comments are skipped; a bare domain gets `https://`; URLs that are not public are skipped with a warning; limited by `--max-urls`; text or JSON output only |
 | `--format` | No | Output format: `text` (default), `json`, `rich`, `html`, `sarif`, `junit`, `github` |
 | `--max-urls` | No | Maximum number of sitemap URLs to audit in batch mode (default: `50`) |
 | `--max-pages` | No | With `--url`: find the site's sitemap and audit up to N of its pages (2-500), reporting the average. Same as `--sitemap` without needing the sitemap URL; text or JSON output only. Fails with exit 1 if no sitemap is found. A home-only score can differ from the page average by several points (observed 2026-10-16 on 14 sites: mean gap 8.9, median 5.9) |
