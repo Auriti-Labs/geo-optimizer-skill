@@ -7,8 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
-### Changed
-- `docker.yml` publishes to GitHub Container Registry only. The Docker Hub branch never ran (the secrets were not set), and the Docker Hub image it named does not exist.
+### Removed
+- `.github/workflows/docker.yml`. It pushed an image to GitHub Container Registry on every tag, but no document, action or script used that image and an anonymous pull is denied, so nobody could use it. Its Docker Hub branch never ran (the secrets were not set). The `Dockerfile` stays for local builds.
 
 ### Added
 - A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.

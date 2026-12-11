@@ -160,4 +160,4 @@ To keep a report, mount a folder and write into it:
 docker run --rm -v "$(pwd):/output" geo-optimizer audit --url https://example.com --format html --output /output/report.html
 ```
 
-The image runs as a non-root user and its entry point is `geo`. A workflow also pushes an image to GitHub Container Registry on every release tag; whether you can pull it without signing in depends on the package visibility, so building from the repository is the way these commands are written to work.
+The image runs as a non-root user and its entry point is `geo`. The project does not publish a prebuilt image, so building it from the repository is the way to use it.
