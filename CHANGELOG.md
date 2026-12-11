@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ## [Unreleased]
 
 ### Added
+- A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.
 - `geo audit --urls-file FILE`: batch audit from a text or CSV list of URLs (first column, one per row) instead of a sitemap. Same report, `--max-urls` and `--concurrency` as `--sitemap`; every URL goes through the public-URL check and the ones refused are reported and skipped. Text or JSON output only.
 
 ### Removed
@@ -16,6 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 - `.claude/agents/`: ten maintainer agent instruction files that were tracked although `.gitignore` lists `.claude/`. They are not part of the engine or its documentation.
 - `render.yaml` and `Dockerfile.web`: the Render blueprint for the web demo, which answers 503, and its image. The demo link is gone from `site/llms.txt`. The `Dockerfile` for the CLI is unchanged.
 - `src/geo_optimizer/web/templates/privacy.html`: a template that said data is stored on Render.com. Its route is commented out in `web/app.py`, so it was not served.
+- `.github/workflows/docker.yml`. It pushed an image to GitHub Container Registry on every tag, but no document, action or script used that image and an anonymous pull is denied, so nobody could use it. Its Docker Hub branch never ran (the secrets were not set). The `Dockerfile` stays for local builds.
 
 ---
 
