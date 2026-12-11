@@ -616,3 +616,27 @@ class TestQueryDeepseek:
 
         assert resp.error is not None
         assert resp.provider == "deepseek"
+
+    def test_query_llm_perplexity_sends_attribution_header(self, _mock_env, monkeypatch) -> None:
+        captured: dict = {}
+
+        def _fake_post(url, headers, json, timeout):
+            captured["url"] = url
+            captured["headers"] = headers
+            resp = Mock()
+            resp.raise_for_status = Mock()
+            resp.json = Mock(return_value={"choices": [{"message": {"content": "ok"}}], "usage": {}})
+            return resp
+
+        monkeypatch.setattr("requests.post", _fake_post)
+        resp = llm_client.query_llm("test", provider="perplexity", api_key="fake_key")
+
+        assert resp.error is None
+        assert captured["url"] == "https://api.perplexity.ai/chat/completions"
+        assert captured["headers"]["X-Pplx-Integration"] == "geo-optimizer-skill"
+
+        monkeypatch.setenv("GEO_LLM_DISABLE_ATTRIBUTION", "1")
+        captured.clear()
+        resp = llm_client.query_llm("test", provider="perplexity", api_key="fake_key")
+        assert resp.error is None
+        assert "X-Pplx-Integration" not in captured["headers"]
