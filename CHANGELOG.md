@@ -7,6 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Changed
+- `docker.yml` publishes to GitHub Container Registry only. The Docker Hub branch never ran (the secrets were not set), and the Docker Hub image it named does not exist.
+
+### Added
+- A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.
+
 ---
 
 ## [4.31.2] — 2026-12-02

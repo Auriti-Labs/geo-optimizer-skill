@@ -141,3 +141,23 @@ bash ~/geo-optimizer-skill/update.sh
 ```
 
 Pulls the latest commits, updates dependencies, and keeps your `./geo` wrapper intact.
+
+---
+
+## 7. Docker
+
+The repository has a `Dockerfile` for the command line tool. Build it and pass the same arguments you would give to `geo`:
+
+```bash
+docker build -t geo-optimizer .
+docker run --rm geo-optimizer audit --url https://example.com
+docker run --rm geo-optimizer audit --url https://example.com --format json
+```
+
+To keep a report, mount a folder and write into it:
+
+```bash
+docker run --rm -v "$(pwd):/output" geo-optimizer audit --url https://example.com --format html --output /output/report.html
+```
+
+The image runs as a non-root user and its entry point is `geo`. A workflow also pushes an image to GitHub Container Registry on every release tag; whether you can pull it without signing in depends on the package visibility, so building from the repository is the way these commands are written to work.

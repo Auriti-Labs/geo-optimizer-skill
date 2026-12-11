@@ -5,9 +5,6 @@ on:
     tags:
       - 'v*'
 
-env:
-  IMAGE_NAME: auritilabs/geo-optimizer
-
 jobs:
   docker:
     runs-on: ubuntu-latest
@@ -21,19 +18,6 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
-
-      - name: Check Docker Hub credentials
-        id: dockerhub
-        env:
-          HAS_CREDS: ${{ secrets.DOCKERHUB_USERNAME != '' }}
-        run: echo "available=$HAS_CREDS" >> "$GITHUB_OUTPUT"
-
-      - name: Login to Docker Hub
-        if: steps.dockerhub.outputs.available == 'true'
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v4
@@ -51,28 +35,12 @@ jobs:
           echo "version=${REF_NAME#v}" >> "$GITHUB_OUTPUT"
           echo "repo_lower=${REPO,,}" >> "$GITHUB_OUTPUT"
 
-      # Pubblica sempre su GHCR, Docker Hub solo se i secrets sono configurati
-      - name: Build and push (GHCR only)
-        if: steps.dockerhub.outputs.available != 'true'
+      - name: Build and push to GHCR
         uses: docker/build-push-action@v7
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ steps.version.outputs.repo_lower }}:${{ steps.version.outputs.version }}
-            ghcr.io/${{ steps.version.outputs.repo_lower }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Build and push (GHCR + Docker Hub)
-        if: steps.dockerhub.outputs.available == 'true'
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
-            ${{ env.IMAGE_NAME }}:latest
             ghcr.io/${{ steps.version.outputs.repo_lower }}:${{ steps.version.outputs.version }}
             ghcr.io/${{ steps.version.outputs.repo_lower }}:latest
           cache-from: type=gha
