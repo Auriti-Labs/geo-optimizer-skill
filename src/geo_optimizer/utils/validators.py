@@ -54,14 +54,74 @@ _BLOCKED_HOSTNAMES = {
 }
 
 
+def _extract_embedded_ipv4(ip_obj) -> ipaddress.IPv4Address | None:
+    """Extract an embedded IPv4 address from an IPv6 address, if present.
+
+    Handles:
+    - IPv4-mapped IPv6 ::ffff:w.x.y.z  (and deprecated ::w.x.y.z)
+    - IPv6-to-NAT (64:ff9b::/96, RFC 6052)
+    - 6to4 (2002:ipv4::/48)
+    """
+    if ip_obj.version != 6:
+        return None
+
+    packed = ip_obj.packed
+
+    # Case 1: IPv4-mapped or IPv4-compatible: last 32 bits are the IPv4
+    # IPv4-mapped: ::ffff:0:0/96 or ::ffff:w.x.y.z
+    # IPv4-compatible: ::w.x.y.z (deprecated)
+    # In both, the last 32 bits of the 128-bit address are the IPv4
+    last4 = packed[-4:]
+    first96 = packed[:-4]
+
+    # Case 1: IPv4-mapped or IPv4-compatible: last 32 bits are the IPv4
+    # IPv4-mapped: ::ffff:0:0/96 or ::ffff:w.x.y.z
+    # IPv4-compatible: ::w.x.y.z (deprecated)
+    # In both, the last 32 bits of the 128-bit address are the IPv4
+    last4 = packed[-4:]
+    first96 = packed[:-4]
+
+    # Check for IPv4-mapped: first 80 bits zero, then 16 bits ffff
+    if first96[:4] == b"\x00\x00\x00\x00" and first96[4:6] == b"\xff\xff":
+        return ipaddress.ip_address(".".join(str(b) for b in last4))
+
+    # Check for IPv4-compatible or last-32-bits-are-IPv4:
+    # if first 96 bits are all zero, the last 32 bits are the IPv4
+    if all(b == 0 for b in first96):
+        return ipaddress.ip_address(".".join(str(b) for b in last4))
+
+    # Check for 64:ff9b::/96 (RFC 6052): first 2 bytes are 64 ff, third is 9b
+    if first96[:2] == b"\x64\xff" and first96[2:4] == b"\x9b\x00":
+        return ipaddress.ip_address(".".join(str(b) for b in last4))
+
+    # Case 2: 6to4: 2002:ipv4::/48 — bytes 2-5 (after the 2002 prefix) are the IPv4
+    if packed[:2].hex() == "2002":
+        ipv4_bytes = packed[2:6]
+        try:
+            return ipaddress.ip_address(".".join(str(b) for b in ipv4_bytes))
+        except Exception:
+            return None
+
+    return None
+
+
 def _is_ip_blocked(ip_obj) -> bool:
     """Check whether an IP is private/reserved using Python's standard APIs.
 
     Fallback to catch networks not in the explicit blocklist.
     """
-    return bool(
+    result = bool(
         ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast
     )
+
+    # Also check IPv6 addresses with embedded private IPv4
+    embedded = _extract_embedded_ipv4(ip_obj)
+    if embedded is not None:
+        result = result or bool(
+            embedded.is_private or embedded.is_loopback or embedded.is_link_local or embedded.is_reserved or embedded.is_multicast
+        )
+
+    return result
 
 
 def _validate_url_structure(url: str) -> tuple[bool, str | None, str | None]:
