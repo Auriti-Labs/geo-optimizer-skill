@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Added
+- `geo citations --provider dataforseo`: a second opt-in SERP source beside SerpBase. It reads the organic results and the Google AI Overview through DataForSEO's live endpoint, with the key as `DATAFORSEO_CREDENTIALS=login:password`. Never auto-detected, one attempt per query, United States only. See `docs/llm-providers.md`.
+
 ---
 
 ## [4.32.0] — 2026-12-11
