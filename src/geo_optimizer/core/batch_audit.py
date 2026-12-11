@@ -1,4 +1,4 @@
-"""Orchestrazione batch per audit GEO su URL estratti da sitemap."""
+"""Batch orchestration for GEO audits over URLs extracted from a sitemap."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def run_batch_audit(
     score_version: int = DEFAULT_SCORE_VERSION,
     load_plugins: bool = True,
 ) -> BatchAuditResult:
-    """Esegue un audit batch sincrono partendo da una sitemap XML."""
+    """Run a synchronous batch audit starting from an XML sitemap."""
     return asyncio.run(
         run_batch_audit_async(
             sitemap_url,
@@ -50,7 +50,7 @@ async def run_batch_audit_async(
     score_version: int = DEFAULT_SCORE_VERSION,
     load_plugins: bool = True,
 ) -> BatchAuditResult:
-    """Esegue audit concorrenti sugli URL contenuti in una sitemap."""
+    """Run concurrent audits on the URLs contained in a sitemap."""
     if max_urls <= 0:
         raise ValueError("max_urls must be greater than 0")
     if concurrency <= 0:
@@ -80,7 +80,7 @@ async def run_batch_audit_async(
 
 
 def _select_urls(sitemap_entries, *, max_urls: int) -> list[str]:
-    """Deduplica gli URL della sitemap, ordinando per priority discendente (gap #6)."""
+    """Deduplicate sitemap URLs, sorting by descending priority (gap #6)."""
     # Sort by <priority> descending so higher-priority pages are audited first
     sorted_entries = sorted(sitemap_entries, key=lambda e: getattr(e, "priority", 0.5), reverse=True)
     seen: set[str] = set()
@@ -104,7 +104,7 @@ async def _audit_urls(
     score_version: int,
     load_plugins: bool = True,
 ) -> list[BatchAuditPageResult]:
-    """Esegue gli audit delle pagine con un limite di concorrenza."""
+    """Run page audits with a concurrency limit."""
     semaphore = asyncio.Semaphore(concurrency)
 
     async def _worker(url: str) -> BatchAuditPageResult:
@@ -131,7 +131,7 @@ async def _audit_urls(
 async def _audit_single_url(
     url: str, *, use_cache: bool, project_config, score_version: int, load_plugins: bool = True
 ) -> BatchAuditPageResult:
-    """Esegue un audit singolo e lo converte in un risultato batch sintetico."""
+    """Run a single audit and convert it into a summarized batch result."""
     try:
         if use_cache or not _async_runtime_available():
             audit_kwargs = {"use_cache": use_cache, "project_config": project_config}
@@ -151,13 +151,13 @@ async def _audit_single_url(
             if not load_plugins:
                 audit_kwargs["load_plugins"] = False
             result = await run_full_audit_async(url, **audit_kwargs)
-    except Exception as exc:  # pragma: no cover - rete/eccezioni inattese
+    except Exception as exc:  # pragma: no cover - unexpected network/exceptions
         result = AuditResult(url=url, error=f"{type(exc).__name__}: {exc}", band="critical")
     return _summarize_audit_result(result)
 
 
 def _async_runtime_available() -> bool:
-    """Verifica se il path async è disponibile per gli audit batch."""
+    """Return whether the async path is available for batch audits."""
     try:
         import httpx  # noqa: F401
 
@@ -167,7 +167,7 @@ def _async_runtime_available() -> bool:
 
 
 def _summarize_audit_result(result: AuditResult) -> BatchAuditPageResult:
-    """Riduce un AuditResult alla sintesi usata nel report batch."""
+    """Reduce an AuditResult to the summary used in the batch report."""
     return BatchAuditPageResult(
         url=result.url,
         score=result.score,
@@ -187,7 +187,7 @@ def _aggregate_batch_result(
     discovered_urls: int,
     page_results: list[BatchAuditPageResult],
 ) -> BatchAuditResult:
-    """Calcola medie e classifiche a partire dai risultati pagina."""
+    """Compute averages and rankings from the page results."""
     successful_pages = [page for page in page_results if not page.error]
     failed_pages = [page for page in page_results if page.error]
 
@@ -230,7 +230,7 @@ def _aggregate_batch_result(
 
 
 def _average_breakdowns(page_results: list[BatchAuditPageResult]) -> dict[str, float]:
-    """Calcola la media dei punteggi per categoria sulle pagine valide."""
+    """Compute the mean score per category across valid pages."""
     category_totals: dict[str, float] = {}
     for page in page_results:
         for category, score in page.score_breakdown.items():
