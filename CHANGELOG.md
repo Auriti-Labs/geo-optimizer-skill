@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 - `render.yaml` and `Dockerfile.web`: the Render blueprint for the web demo, which answers 503, and its image. The demo link is gone from `site/llms.txt`. The `Dockerfile` for the CLI is unchanged.
 - `src/geo_optimizer/web/templates/privacy.html`: a template that said data is stored on Render.com. Its route is commented out in `web/app.py`, so it was not served.
 
+### Fixed
+- `docs/json-contract.md` (and its packaged copy in `src/geo_optimizer/web/docs/json-contract.md`) no longer leaves the web API unverified: calling `POST /api/audit` and `GET /api/audit` with `run_full_audit` mocked shows the web API returns `bot_blocks` but not `run_timestamp` (`timestamp` carries the same instant; `run_timestamp` stays CLI-JSON-only). No API behaviour changes; web tests pin both keys (#794).
+
 ---
 
 ## [4.31.2] — 2026-12-02

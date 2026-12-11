@@ -36,6 +36,7 @@ Consumers must handle `schema_version` being absent (pre-v1 responses, and CLI o
 | `brand_entity` | `object` | `BrandEntityResult` serialized |
 | `google_ai` | `object` | Google AI readiness result with G-* checks |
 | `checks` | `object` | Flat + nested alias map (see below) |
+| `bot_blocks` | `array` | One entry per blocked AI bot: `{"bot": "GPTBot", "mechanism": "robots_txt" \| "http" \| "both"}`. Empty when nothing is blocked. Same shape and meaning as in the CLI JSON below |
 
 ## `score_breakdown` keys
 
@@ -70,7 +71,7 @@ The CLI JSON is not the web API contract above. It shares most keys (`schema_ver
 
 `score_breakdown` keys and the meaning of `score_max` depend on `score_version` (1, 2, 3 or 4). Rubrics 3 and 4 have the same categories and maxima as 2; only the robots rules (3 and 4) and the schema applicability rule (4) differ, so scores from different `score_version` values are not comparable. The score measures readiness signals at one point in time; it is not a prediction of what an AI engine will answer.
 
-Whether the web API returns `bot_blocks` and `run_timestamp` is not covered by the v1 contract above: it was not verified.
+The web API differs from the CLI JSON on these two keys (verified by calling `POST /api/audit` and `GET /api/audit` with `run_full_audit` mocked, the way the web tests do): it returns `bot_blocks`, with the same shape and meaning as in the table above, but it does not return `run_timestamp` — that key is CLI-JSON-only, and web consumers read the same instant from `timestamp`.
 
 ## `recommendations_by_category`
 

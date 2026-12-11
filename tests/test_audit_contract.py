@@ -376,6 +376,25 @@ def test_cli_json_breakdown_keeps_negative_penalty():
     assert "score_penalty" not in data
 
 
+def test_web_api_includes_bot_blocks_but_not_run_timestamp():
+    """Il web API espone bot_blocks verbatim ma non run_timestamp (chiave solo CLI, #794)."""
+    result = _make_minimal_audit_result()
+    result.bot_blocks = [{"bot": "GPTBot", "mechanism": "both"}]
+
+    data = _call_audit_result_to_dict(result)
+
+    assert data["bot_blocks"] == [{"bot": "GPTBot", "mechanism": "both"}]
+    assert "run_timestamp" not in data
+    assert data["timestamp"] == result.timestamp
+
+
+def test_web_api_bot_blocks_defaults_to_empty_list():
+    """Senza blocchi, bot_blocks è presente e vuoto (mai assente) nel web API."""
+    data = _call_audit_result_to_dict(_make_minimal_audit_result())
+
+    assert data["bot_blocks"] == []
+
+
 def test_web_api_score_penalty_with_clamp_at_zero():
     """Categorie a 0 e penalita' -1: score resta 0 (clamp documentato nel contratto)."""
     result = _make_minimal_audit_result()
