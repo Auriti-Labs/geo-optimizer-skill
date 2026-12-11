@@ -634,3 +634,9 @@ class TestQueryDeepseek:
         assert resp.error is None
         assert captured["url"] == "https://api.perplexity.ai/chat/completions"
         assert captured["headers"]["X-Pplx-Integration"] == "geo-optimizer-skill"
+
+        monkeypatch.setenv("GEO_LLM_DISABLE_ATTRIBUTION", "1")
+        captured.clear()
+        resp = llm_client.query_llm("test", provider="perplexity", api_key="fake_key")
+        assert resp.error is None
+        assert "X-Pplx-Integration" not in captured["headers"]

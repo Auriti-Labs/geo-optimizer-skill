@@ -242,13 +242,15 @@ def _query_perplexity(prompt: LLMPrompt, *, system: str, api_key: str, model: st
     messages.append({"role": "user", "content": prompt})
 
     try:
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+        if os.environ.get("GEO_LLM_DISABLE_ATTRIBUTION", "").strip().lower() not in {"1", "true", "yes"}:
+            headers["X-Pplx-Integration"] = "geo-optimizer-skill"
         resp = requests.post(
             _PERPLEXITY_API_URL,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "X-Pplx-Integration": "geo-optimizer-skill",
-            },
+            headers=headers,
             json={"model": model, "messages": messages, "max_tokens": max_tokens},
             timeout=_LLM_TIMEOUT,
         )
