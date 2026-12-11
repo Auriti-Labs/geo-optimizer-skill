@@ -45,10 +45,10 @@ def _day(offset: int) -> str:
 OVERALL_PAYLOAD = {
     "data": [
         {"category": "without_mirrors", "date": _day(400), "downloads": 50_000},  # fuori
-        {"category": "without_mirrors", "date": _day(60), "downloads": 20_000},   # fuori
-        {"category": "without_mirrors", "date": _day(20), "downloads": 3_000},    # dentro
-        {"category": "without_mirrors", "date": _day(10), "downloads": 2_000},    # dentro
-        {"category": "without_mirrors", "date": _day(1), "downloads": 690},       # dentro
+        {"category": "without_mirrors", "date": _day(60), "downloads": 20_000},  # fuori
+        {"category": "without_mirrors", "date": _day(20), "downloads": 3_000},  # dentro
+        {"category": "without_mirrors", "date": _day(10), "downloads": 2_000},  # dentro
+        {"category": "without_mirrors", "date": _day(1), "downloads": 690},  # dentro
     ]
 }
 EXPECTED_MONTH = 3_000 + 2_000 + 690
