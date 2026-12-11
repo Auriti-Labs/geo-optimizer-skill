@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ## [Unreleased]
 
 ### Removed
+- `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
 - `render.yaml` and `Dockerfile.web`: the Render blueprint for the web demo, which answers 503, and its image. The demo link is gone from `site/llms.txt`. The `Dockerfile` for the CLI is unchanged.
 - `src/geo_optimizer/web/templates/privacy.html`: a template that said data is stored on Render.com. Its route is commented out in `web/app.py`, so it was not served.
 
