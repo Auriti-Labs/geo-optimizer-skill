@@ -7,11 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
-### Removed
-- `.github/workflows/docker.yml`. It pushed an image to GitHub Container Registry on every tag, but no document, action or script used that image and an anonymous pull is denied, so nobody could use it. Its Docker Hub branch never ran (the secrets were not set). The `Dockerfile` stays for local builds.
-
 ### Added
 - A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.
+
+### Removed
+- `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
+- `.github/workflows/docker.yml`. It pushed an image to GitHub Container Registry on every tag, but no document, action or script used that image and an anonymous pull is denied, so nobody could use it. Its Docker Hub branch never ran (the secrets were not set). The `Dockerfile` stays for local builds.
 
 ---
 
