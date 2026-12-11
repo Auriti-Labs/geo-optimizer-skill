@@ -32,5 +32,4 @@ The main documentation is available at: [GEO Optimizer Docs](https://geoready.de
 
 - [GitHub Repository](https://github.com/Auriti-Labs/geo-optimizer-skill): Source code, issues, discussions
 - [PyPI Package](https://pypi.org/project/geo-optimizer-skill/): Latest release
-- [Live Demo](https://geo-optimizer-web.onrender.com): Audit any website online
 - [Changelog](https://github.com/Auriti-Labs/geo-optimizer-skill/blob/main/CHANGELOG.md): All version changes
