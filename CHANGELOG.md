@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Changed
+- `geo citations`: the SERP providers (today only `serpbase`) are now listed in one table, `SERP_PROVIDERS` in `models/config.py`. The provider choice, the key lookup, the missing-key messages and the check itself read from it, so a second provider needs a table entry and a query function, not a copy of the serpbase branch. No change in behaviour or output for `serpbase`.
+
 ---
 
 ## [4.31.2] — 2026-12-02
