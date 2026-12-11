@@ -178,6 +178,11 @@ def test_ipv6_forms_that_embed_a_private_ipv4_are_blocked(ip):
     assert _check_ip_blocked(ip)[0] is True
 
 
+@pytest.mark.parametrize("ip", ["2002:0808:0808::1"])
+def test_6to4_form_that_embeds_a_public_ipv4_is_allowed(ip):
+    assert _check_ip_blocked(ip)[0] is False
+
+
 # ─── DNS pinning ─────────────────────────────────────────────────────────────
 
 

@@ -43,6 +43,11 @@ _BLOCKED_NETWORKS = [
     ipaddress.ip_network("::ffff:192.168.0.0/112"),  # RFC 1918 private IPv4-mapped
 ]
 
+# Meccanismi di transizione IPv6 che incorporano un IPv4: l'IPv4 interno
+# va validato a sua volta (es. 2002:7f00:1::1 incapsula il loopback 127.0.0.1).
+_IPV6_6TO4_NETWORK = ipaddress.ip_network("2002::/16")
+_IPV6_NAT64_WELL_KNOWN_NETWORK = ipaddress.ip_network("64:ff9b::/96")
+
 _ALLOWED_SCHEMES = {"https", "http"}
 
 # Known internal hostnames
@@ -62,6 +67,23 @@ def _is_ip_blocked(ip_obj) -> bool:
     return bool(
         ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast
     )
+
+
+def _embedded_ipv4(ip_obj) -> ipaddress.IPv4Address | None:
+    """Estrae l'IPv4 incorporato in un indirizzo IPv6 di transizione.
+
+    Returns:
+        L'IPv4 incorporato, oppure None se l'indirizzo non usa 6to4/NAT64.
+    """
+    if not isinstance(ip_obj, ipaddress.IPv6Address):
+        return None
+    if ip_obj in _IPV6_6TO4_NETWORK:
+        # 2002:xxxx:yyyy::/48 (RFC 3056): i byte 2-5 contengono l'IPv4.
+        return ipaddress.IPv4Address(ip_obj.packed[2:6])
+    if ip_obj in _IPV6_NAT64_WELL_KNOWN_NETWORK:
+        # 64:ff9b::/96 (RFC 6052): gli ultimi 4 byte contengono l'IPv4.
+        return ipaddress.IPv4Address(ip_obj.packed[12:16])
+    return None
 
 
 def _validate_url_structure(url: str) -> tuple[bool, str | None, str | None]:
@@ -110,6 +132,15 @@ def _check_ip_blocked(ip_str: str) -> tuple[bool, str | None]:
             # Fix M-3: generic message to user, detailed log at DEBUG only
             logger.debug("Blocked IP %s in network %s", ip_str, network)
             return True, "URL points to a non-public address. Please use a public URL (e.g., https://example.com)."
+
+    # IPv6 6to4/NAT64: l'IPv4 incorporato può essere privato anche quando
+    # l'indirizzo esterno risulta pubblico per la stdlib (es. 2002:7f00:1::1).
+    embedded = _embedded_ipv4(ip_obj)
+    if embedded is not None:
+        blocked, embedded_msg = _check_ip_blocked(str(embedded))
+        if blocked:
+            logger.debug("Blocked IPv6 %s with embedded private IPv4 %s", ip_str, embedded)
+            return True, embedded_msg
 
     # Fallback: catch private networks not in the explicit blocklist
     if _is_ip_blocked(ip_obj):
