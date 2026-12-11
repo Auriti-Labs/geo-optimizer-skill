@@ -17,8 +17,10 @@ module so the default LLM citation path never imports it.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
@@ -154,3 +156,124 @@ def query_serpbase(query: str, *, api_key: str, hl: str = "en", gl: str = "us") 
         )
 
     return SerpResponse(organic=organic)
+
+
+# ─── DataForSEO (opt-in, second SERP provider) ───────────────────────────────
+
+DATAFORSEO_API_URL = "https://api.dataforseo.com/v3/serp/google/organic/live/advanced"
+_DATAFORSEO_TIMEOUT = 120  # live calls with the asynchronous AI Overview option can take a while
+_DATAFORSEO_US_LOCATION = 2840  # shortcut: US only, `gl` is not mapped; upgrade when another country is needed
+_DATAFORSEO_OK = 20000
+_DATAFORSEO_NO_RESULTS = 40102  # a valid answer: the query has no results
+_TEXT_FRAGMENT = re.compile(r"#:~:text=.*$")
+
+
+def _is_google_url(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host == "google.com" or host.endswith(".google.com")
+
+
+def _collect_dataforseo(node, urls: list[str], texts: list[str], *, in_sources: bool = False) -> None:
+    """Walk an AI Overview node in document order.
+
+    DataForSEO adds element types without notice, so every dict and list is visited. URLs are read only from
+    the members of `references` and `links` lists; `text` comes from the other dicts.
+    """
+    if isinstance(node, list):
+        for child in node:
+            _collect_dataforseo(child, urls, texts, in_sources=in_sources)
+        return
+    if not isinstance(node, dict):
+        return
+    if in_sources:
+        url = node.get("url")
+        if isinstance(url, str) and url.strip():
+            urls.append(url)
+        return
+    text = node.get("text")
+    if isinstance(text, str) and text.strip():
+        texts.append(text.strip())
+    for key in ("references", "links"):
+        _collect_dataforseo(node.get(key), urls, texts, in_sources=True)
+    for key, value in node.items():
+        if key not in ("references", "links") and isinstance(value, (dict, list)):
+            _collect_dataforseo(value, urls, texts)
+
+
+def _parse_dataforseo_items(items: list) -> SerpResponse:
+    """Map the `items` of one DataForSEO Google organic SERP to a SerpResponse."""
+    organic = [
+        SerpResult(
+            title=str(it.get("title") or ""),
+            url=str(it.get("url") or ""),
+            snippet=str(it.get("description") or ""),
+        )
+        for it in items
+        if isinstance(it, dict) and it.get("type") == "organic"
+    ]
+    overview = next((it for it in items if isinstance(it, dict) and it.get("type") == "ai_overview"), None)
+    if overview is None:
+        return SerpResponse(organic=organic)
+
+    raw_urls: list[str] = []
+    texts: list[str] = []
+    _collect_dataforseo(overview, raw_urls, texts)
+    markdown = overview.get("markdown")
+    text = markdown.strip() if isinstance(markdown, str) and markdown.strip() else "\n\n".join(texts)
+    cleaned = (_TEXT_FRAGMENT.sub("", u.strip()).rstrip("#") for u in raw_urls)
+    sources = [u for u in cleaned if u and not _is_google_url(u)]
+    return SerpResponse(organic=organic, ai_overview_present=True, ai_overview_text=text, ai_overview_sources=sources)
+
+
+def query_dataforseo(query: str, *, api_key: str, hl: str = "en", gl: str = "us") -> SerpResponse:
+    """Run a Google search through DataForSEO's live SERP endpoint, asking for the AI Overview.
+
+    Args:
+        query: Search query text.
+        api_key: `login:password` of the DataForSEO account (DATAFORSEO_CREDENTIALS). Sent as HTTP Basic
+            auth only; it never goes in a URL, a log line or the returned error.
+        hl: Language code (default "en").
+        gl: Not used: the search runs for the United States (see `_DATAFORSEO_US_LOCATION`).
+
+    Returns:
+        SerpResponse with organic results and, when present, the AI Overview. A query with no results is a
+        valid answer, not an error. One attempt per query: failures are returned, not retried.
+    """
+    import requests
+
+    login, sep, password = api_key.partition(":")
+    if not (sep and login and password):
+        return SerpResponse(error="DATAFORSEO_CREDENTIALS must be login:password")
+    body = [
+        {
+            "keyword": query,
+            "location_code": _DATAFORSEO_US_LOCATION,
+            "language_code": hl,
+            "device": "desktop",
+            "depth": 10,
+            "load_async_ai_overview": True,
+        }
+    ]
+    try:
+        resp = requests.post(DATAFORSEO_API_URL, auth=(login, password), json=body, timeout=_DATAFORSEO_TIMEOUT)
+        resp.raise_for_status()
+        data = resp.json()
+    except Exception as exc:
+        # Only the exception type and the HTTP status: the message of some errors can echo request details.
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        logger.warning("dataforseo query failed: %s (HTTP %s)", type(exc).__name__, status)
+        return SerpResponse(error=f"{type(exc).__name__}" + (f" (HTTP {status})" if status else ""))
+
+    tasks = data.get("tasks") if isinstance(data, dict) else None
+    task = tasks[0] if isinstance(tasks, list) and tasks and isinstance(tasks[0], dict) else None
+    if task is None:
+        return SerpResponse(error="DataForSEO returned no task")
+    code = task.get("status_code")
+    if code == _DATAFORSEO_NO_RESULTS:
+        return SerpResponse()
+    if code != _DATAFORSEO_OK:
+        return SerpResponse(error=f"DataForSEO task status {code}")
+    results = task.get("result")
+    result = results[0] if isinstance(results, list) and results and isinstance(results[0], dict) else {}
+    items = result.get("items")
+    return _parse_dataforseo_items(items if isinstance(items, list) else [])

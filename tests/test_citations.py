@@ -538,6 +538,14 @@ class TestSerpProviderTable:
         mock_q.assert_called_once_with("q", api_key="fk-test")
         assert result.entries[0].domain_cited and result.entries[0].platform == "google_serp"
 
+    def test_dataforseo_is_listed_and_never_auto_detected(self, monkeypatch):
+        for var in ("GEO_LLM_API_KEY", "PERPLEXITY_API_KEY"):
+            monkeypatch.delenv(var, raising=False)
+        monkeypatch.setenv("DATAFORSEO_CREDENTIALS", "login:password")
+        assert citations_mod.resolve_provider("dataforseo") == ("dataforseo", "login:password")
+        provider, _ = citations_mod.resolve_provider(None)
+        assert provider != "dataforseo"
+
     def test_missing_key_message_names_every_listed_key(self, monkeypatch):
         self._register(monkeypatch)
         monkeypatch.delenv("FAKESERP_API_KEY", raising=False)

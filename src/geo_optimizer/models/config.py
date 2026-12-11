@@ -1285,4 +1285,5 @@ FIDELITY_MAX_ANSWER_CHARS: int = 20_000
 #   query_fn — attribute of geo_optimizer.core.serp_provider, looked up when called (tests patch it)
 SERP_PROVIDERS: dict[str, dict[str, str]] = {
     "serpbase": {"label": "serpbase.dev", "env_var": "SERPBASE_API_KEY", "query_fn": "query_serpbase"},
+    "dataforseo": {"label": "DataForSEO", "env_var": "DATAFORSEO_CREDENTIALS", "query_fn": "query_dataforseo"},
 }
