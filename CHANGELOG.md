@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ### Added
 - `geo audit --urls-file FILE`: batch audit from a text or CSV list of URLs (first column, one per row) instead of a sitemap. Same report, `--max-urls` and `--concurrency` as `--sitemap`; every URL goes through the public-URL check and the ones refused are reported and skipped. Text or JSON output only.
 
+### Removed
+- `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
+
 ---
 
 ## [4.31.2] — 2026-12-02
