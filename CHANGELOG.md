@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ### Added
 - A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.
+- A "What reviewers check" section in `CONTRIBUTING.md`: Python floor, future annotations, no output from `core/`, constants in config, offline tests, scoring and wording rules.
 
 ### Removed
 - `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
