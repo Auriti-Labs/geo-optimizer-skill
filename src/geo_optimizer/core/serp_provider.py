@@ -244,7 +244,7 @@ def query_dataforseo(query: str, *, api_key: str, hl: str = "en", gl: str = "us"
     login, sep, password = api_key.partition(":")
     if not (sep and login and password):
         return SerpResponse(error="DATAFORSEO_CREDENTIALS must be login:password")
-    body = [
+    body: list[dict[str, str | int | bool]] = [
         {
             "keyword": query,
             "location_code": _DATAFORSEO_US_LOCATION,
