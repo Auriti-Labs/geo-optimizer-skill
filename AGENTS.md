@@ -87,9 +87,9 @@ Security-sensitive behavior is non-negotiable:
 
 The GEO score totals 100 points. The rubric is versioned (`score_version`); the source of truth
 is `CATEGORY_MAX_BY_VERSION` / `SCORING_BY_VERSION` in `models/config.py`, and
-`DEFAULT_SCORE_VERSION` is 2 since engine 4.19.0.
+`DEFAULT_SCORE_VERSION` is 5 since engine 4.27.1 (v6, the access gate, is opt-in).
 
-Rubric v2 (default, 9 categories, `CATEGORY_MAX_V2`):
+Rubric v2 (9 categories, `CATEGORY_MAX_V2`; the category budget that v3 and later keep):
 - Google AI readiness: 20
 - Robots.txt: 14
 - Schema JSON-LD: 14

@@ -319,6 +319,9 @@ def _query_minimax(prompt: LLMPrompt, *, system: str, api_key: str, model: str, 
     base_url = os.environ.get("MINIMAX_API_BASE_URL", api_config["base_url"]).strip().rstrip("/")
     if not base_url:
         return LLMResponse(error="MINIMAX_API_BASE_URL cannot be empty", provider="minimax", model=model)
+    if not base_url.lower().startswith("https://"):
+        # The bearer key goes to this URL: never send it over plain http.
+        return LLMResponse(error="MINIMAX_API_BASE_URL must use https://", provider="minimax", model=model)
     api_url = f"{base_url}/{api_config['path']}"
 
     thinking = os.environ.get("MINIMAX_THINKING", "").strip().lower()

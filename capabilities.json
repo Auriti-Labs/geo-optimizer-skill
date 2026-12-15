@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "package": "geo-optimizer-skill",
-  "min_version": "4.32.0",
+  "min_version": "4.32.1",
   "python": ">=3.10",
   "executables": [
     "geo",
@@ -169,7 +169,7 @@
       "loads_plugins": false
     },
     "citations": {
-      "network": "the configured provider only: OpenAI, Anthropic, Groq (official SDK endpoints), api.perplexity.ai, generativelanguage.googleapis.com, api.deepseek.com, api.minimax.io, api.serpbase.dev (--provider serpbase)",
+      "network": "the configured provider only: OpenAI, Anthropic, Groq (official SDK endpoints), api.perplexity.ai, generativelanguage.googleapis.com, api.deepseek.com, api.minimax.io by default (the operator can point MINIMAX_API_BASE_URL at another https endpoint; plain http is refused), api.serpbase.dev (--provider serpbase)",
       "api_keys": [
         "GEO_LLM_PROVIDER+GEO_LLM_API_KEY",
         "OPENAI_API_KEY",
@@ -233,6 +233,8 @@
       "geo_trust_score",
       "geo_negative_signals"
     ],
+    "plugins_default": "opt-in: the tools listed in loads_plugins load installed entry points only when the operator sets GEO_ENABLE_PLUGINS=1; GEO_NO_PLUGINS=1 wins over it",
+    "plugins_enable_env": "GEO_ENABLE_PLUGINS",
     "claude_code_plugin": "plugins/geo-optimizer/.mcp.json starts geo-mcp via uvx (needs uv); no other executable"
   },
   "geo_web": {
@@ -243,6 +245,8 @@
       "a temporary .log file in the system temp directory (log upload)"
     ],
     "spawns_processes": "only with --reload (uvicorn's reloader process)",
-    "loads_plugins": "installed geo_optimizer.checks entry points unless GEO_NO_PLUGINS=1"
+    "loads_plugins": "installed geo_optimizer.checks entry points only when GEO_ENABLE_PLUGINS=1 (opt-in); GEO_NO_PLUGINS=1 wins",
+    "plugins_default": "opt-in",
+    "plugins_enable_env": "GEO_ENABLE_PLUGINS"
   }
 }

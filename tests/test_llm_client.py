@@ -330,6 +330,18 @@ class TestQueryMinimax:
         assert captured["json"]["model"] == "MiniMax-M2.7"
         assert "thinking" not in captured["json"]
 
+    @pytest.mark.parametrize("base_url", ["http://api.minimax.io/v1", "api.minimax.io/v1", "ftp://example.net"])
+    def test_query_llm_minimax_refuses_a_base_url_that_is_not_https(self, _mock_env, monkeypatch, base_url) -> None:
+        """The bearer key must never be sent over plain http: refuse before any request is made."""
+        called: list = []
+        monkeypatch.setenv("MINIMAX_API_BASE_URL", base_url)
+        monkeypatch.setattr("requests.post", lambda *a, **k: called.append(1))
+
+        resp = llm_client.query_llm("test", provider="minimax", api_key="fake_key")
+
+        assert resp.error == "MINIMAX_API_BASE_URL must use https://"
+        assert resp.provider == "minimax" and not called
+
     def test_query_llm_minimax_anthropic_format(self, _mock_env, monkeypatch) -> None:
         """Build and parse the supported messages wire format."""
         captured: dict = {}
