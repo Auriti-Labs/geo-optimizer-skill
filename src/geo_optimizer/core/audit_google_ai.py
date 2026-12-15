@@ -23,10 +23,13 @@ from geo_optimizer.models.config import (
     AI_PREFERENCES_RESTRICT_NOTE,
     AI_PREFERENCES_ROBOTS_NOTE,
     AI_TRAINING_ROBOTS_GROUP,
+    ARTICLE_TYPES,
     BING_AI_PREFERENCES_SOURCE,
     BING_LEGACY_CONTROLS_STOP_DATE,
     DATA_NOSNIPPET_FAIL_RATIO,
     DATA_NOSNIPPET_WARN_RATIO,
+    GOOGLE_AI_AUTHOR_ENTITY_ID,
+    GOOGLE_AI_AUTHOR_ENTITY_LABEL,
     GOOGLE_AI_POINTS,
     GOOGLE_AI_SNIPPET_MIN,
     GOOGLE_DOC_URLS,
@@ -356,6 +359,56 @@ def check_byline(soup, schemas: list[dict]) -> ReadinessCheck:
     return _check("G-BYLINE", "warn", "No author found: Google asks 'who created the content'", "heuristic")
 
 
+def _is_profile_url(value) -> bool:
+    """True for an absolute http or https URL with a host; anything else is not a profile link."""
+    if not isinstance(value, str):
+        return False
+    try:
+        parts = urlsplit(value.strip())
+    except ValueError:
+        return False
+    return parts.scheme.lower() in ("http", "https") and bool(parts.netloc)
+
+
+def check_author_entity(schemas: list[dict]) -> ReadinessCheck:
+    """Whether an Article author is a Person entity with a name and at least one ``sameAs`` profile URL.
+
+    Informational, 0 points. G-BYLINE passes as soon as an author is declared; this check looks at the entity
+    behind it. The author can be an object, a list (one qualifying Person is enough) or an ``@id`` reference to a
+    node elsewhere in the JSON-LD. A plain-string author is not an entity, and Organization authors are out of scope.
+    """
+    nodes_by_id = {s["@id"]: s for s in schemas if isinstance(s, dict) and isinstance(s.get("@id"), str)}
+    unresolved = without_profile = False
+    for s in schemas:
+        if not isinstance(s, dict) or not ARTICLE_TYPES.intersection(_string_types(s.get("@type"))):
+            continue
+        authors = s.get("author")
+        for a in authors if isinstance(authors, list) else [authors]:
+            if not isinstance(a, dict):
+                continue
+            ref = a.get("@id")
+            if isinstance(ref, str) and ref in nodes_by_id:
+                # Yoast/RankMath: {"@id": ...} (sometimes with a name) pointing to the Person node in the @graph
+                a = {**nodes_by_id[ref], **a}
+            elif isinstance(ref, str) and "@type" not in a:
+                unresolved = True
+                continue
+            name = a.get("name")
+            if "Person" not in _string_types(a.get("@type")) or not isinstance(name, str) or not name.strip():
+                continue
+            same_as = a.get("sameAs")
+            if any(_is_profile_url(u) for u in (same_as if isinstance(same_as, list) else [same_as])):
+                return _check(GOOGLE_AI_AUTHOR_ENTITY_ID, "pass", f"{GOOGLE_AI_AUTHOR_ENTITY_LABEL}: {name.strip()}")
+            without_profile = True
+    if unresolved:
+        return _check(
+            GOOGLE_AI_AUTHOR_ENTITY_ID, "warn", "Article author is an @id reference with no matching node in the page"
+        )
+    if without_profile:
+        return _check(GOOGLE_AI_AUTHOR_ENTITY_ID, "warn", "Article author is a Person with no sameAs profile URL")
+    return _check(GOOGLE_AI_AUTHOR_ENTITY_ID, "warn", "No Article author declared as a named Person", "heuristic")
+
+
 def check_links(soup) -> ReadinessCheck:
     hrefs = [a["href"].strip() for a in soup.find_all("a", href=True)]
     bad = [h for h in hrefs if h.startswith("#/") or h.lower().startswith("javascript:")]
@@ -398,6 +451,7 @@ def run_google_ai_checks(
         check_canonical(soup, final_url, directives),
         check_dates(soup, schemas, now),
         check_byline(soup, schemas),
+        check_author_entity(schemas),
         check_links(soup),
         check_viewport(soup),
         check_sitemap(robots),

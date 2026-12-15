@@ -40,6 +40,7 @@
 | `G-CANONICAL` | 3 | Exactly one absolute canonical in `<head>` matches the final URL. | https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls |
 | `G-DATES` | 2 | Visible date agrees with datePublished/dateModified and is not in the future. | https://developers.google.com/search/docs/appearance/publication-dates |
 | `G-BYLINE` | 2 | Visible author or JSON-LD author is present, ideally linked to an author page. | https://developers.google.com/search/docs/fundamentals/creating-helpful-content |
+| `G-AUTHOR-ENTITY` | 0 | An Article author is a Person with a name and at least one `sameAs` URL; informational. | https://developers.google.com/search/docs/appearance/structured-data/article |
 | `G-LINKS` | 1 | Internal links use crawlable `<a href>` elements, with no `#/` routes. | https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics |
 | `G-VIEWPORT` | 1 | Meta viewport is present. | https://developers.google.com/search/docs/appearance/page-experience |
 | `G-SITEMAP` | 1 | `Sitemap:` is declared in robots.txt. | https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap |
@@ -194,7 +195,7 @@ The score is the sum of all points earned across **9 categories**, capped at 100
 
 | Category | Max Points | How it's scored |
 |----------|-----------|-----------------|
-| Google AI readiness | 20 | G-INDEX 5 + G-SNIPPET 5 + G-CANONICAL 3 + G-DATES 2 + G-BYLINE 2 + G-LINKS 1 + G-VIEWPORT 1 + G-SITEMAP 1; G-GENAI-CONTROL is manual (0pt) |
+| Google AI readiness | 20 | G-INDEX 5 + G-SNIPPET 5 + G-CANONICAL 3 + G-DATES 2 + G-BYLINE 2 + G-LINKS 1 + G-VIEWPORT 1 + G-SITEMAP 1; G-AUTHOR-ENTITY is informational (0pt); G-GENAI-CONTROL is manual (0pt) |
 | Robots.txt | 14 | 3pt found + 11pt all 4 citation bots allowed. 8pt partial credit if some bots allowed |
 | llms.txt | 6 | 3pt found + 1pt sections + 1pt links + 1pt llms-full.txt; ignored by Google Search |
 | Schema JSON-LD | 14 | 2pt any valid + 2pt richness + 2pt FAQPage + 2pt Article + 3pt Organization + 1pt WebSite + 2pt visible name match |

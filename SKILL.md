@@ -182,6 +182,7 @@ Each check includes its Google source URL in audit JSON and recommendations:
 - `G-CANONICAL` (3): exactly one absolute canonical in `<head>`, matching the final URL. Source: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
 - `G-DATES` (2): visible date agrees with datePublished/dateModified and no date is in the future. Source: https://developers.google.com/search/docs/appearance/publication-dates
 - `G-BYLINE` (2): visible author or JSON-LD author, ideally linked to an author page. Source: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
+- `G-AUTHOR-ENTITY` (0, informational): an Article author is a Person with a name and at least one `sameAs` URL (object, array or `@id` reference). Source: https://developers.google.com/search/docs/appearance/structured-data/article
 - `G-LINKS` (1): internal links use crawlable `<a href>` elements and no `#/` routes. Source: https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
 - `G-VIEWPORT` (1): a meta viewport is present. Source: https://developers.google.com/search/docs/appearance/page-experience
 - `G-SITEMAP` (1): a Sitemap directive is declared in robots.txt. Source: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap

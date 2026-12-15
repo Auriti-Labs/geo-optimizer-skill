@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from bs4 import BeautifulSoup
 
 from geo_optimizer.core.audit_google_ai import (
+    check_author_entity,
     check_byline,
     check_canonical,
     check_dates,
@@ -133,6 +134,7 @@ def test_aggregator_points_and_ids():
         "G-CANONICAL",
         "G-DATES",
         "G-BYLINE",
+        "G-AUTHOR-ENTITY",
         "G-LINKS",
         "G-VIEWPORT",
         "G-SITEMAP",
@@ -194,3 +196,49 @@ def test_a_date_that_only_exists_inside_an_html_comment_does_not_count():
 def test_a_visible_date_without_structured_data_is_still_a_warning():
     page = soup(body="<p>Published 12 September 2026</p>")
     assert check_dates(page, [], NOW).status == "warn"
+
+
+# ─── G-AUTHOR-ENTITY: an Article author that is a Person with a profile link (#714) ─
+
+ADA = {"@type": "Person", "name": "Ada Lovelace", "sameAs": ["https://www.linkedin.com/in/ada"]}
+
+
+def test_author_entity_passes_on_a_person_object_with_same_as():
+    r = check_author_entity([{"@type": "Article", "author": ADA}])
+    assert r.status == "pass" and r.points == 0 and r.max_points == 0
+    assert r.evidence.startswith("An author entity with a profile link is present")
+    assert r.source_url.endswith("/structured-data/article")
+
+
+def test_author_entity_passes_when_one_author_in_a_list_qualifies():
+    authors = ["Bob", {"@type": "Person", "name": "Cy"}, {**ADA, "sameAs": "https://ada.example/about"}]
+    assert check_author_entity([{"@type": "BlogPosting", "author": authors}]).status == "pass"
+
+
+def test_author_entity_resolves_an_id_reference_to_a_person_node():
+    person = {**ADA, "@id": "https://x.test/#/schema/person/ada"}
+    article = {"@type": "Article", "author": {"@id": "https://x.test/#/schema/person/ada", "name": "Ada Lovelace"}}
+    assert check_author_entity([article, person]).status == "pass"
+
+
+def test_author_entity_warns_on_a_named_person_without_same_as():
+    for same_as in (None, [], "ada", "/about/ada", ["mailto:ada@x.test"]):
+        r = check_author_entity([{"@type": "Article", "author": {"@type": "Person", "name": "Ada", "sameAs": same_as}}])
+        assert r.status == "warn" and "no sameAs" in r.evidence
+
+
+def test_author_entity_reports_an_unresolved_id_as_partial():
+    r = check_author_entity([{"@type": "Article", "author": {"@id": "https://x.test/#/schema/person/missing"}}])
+    assert r.status == "warn" and "@id reference" in r.evidence
+
+
+def test_author_entity_does_not_count_a_plain_string_author():
+    r = check_author_entity([{"@type": "Article", "author": "Ada Lovelace"}])
+    assert r.status == "warn" and r.evidence_level == "heuristic"
+
+
+def test_author_entity_warns_without_markup_and_ignores_non_article_nodes():
+    assert check_author_entity([]).status == "warn"
+    assert check_author_entity([{"@type": "WebPage", "author": ADA}]).status == "warn"
+    org = {"@type": "Organization", "name": "Acme", "sameAs": ["https://acme.example"]}
+    assert check_author_entity([{"@type": "Article", "author": org}]).status == "warn"
