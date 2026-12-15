@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ### Fixed
 - Keep thinking adaptive when a saved disabled setting is used with MiniMax-M4.
+- `geo-web` no longer buffers a whole POST body that arrives without `Content-Length`: the size limit is enforced while the body is read, so an oversized chunked upload is rejected at 4 KB (10 MB for `/api/logs/analyze`) instead of filling memory first (#806).
 
 ---
 
