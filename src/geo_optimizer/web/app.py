@@ -2398,6 +2398,8 @@ async def gap_analysis(request: Request, body: GapAnalysisRequest):
         raise HTTPException(status_code=400, detail=error)
 
     # Anti-SSRF validation
+    from geo_optimizer.utils.validators import validate_public_url
+
     safe1, reason1 = validate_public_url(url1)
     if not safe1:
         raise HTTPException(status_code=400, detail=f"Invalid URL 1: {reason1}")
@@ -2408,10 +2410,6 @@ async def gap_analysis(request: Request, body: GapAnalysisRequest):
 
     # Run gap analysis
     try:
-        from geo_optimizer.core.gap_analysis import run_gap_analysis
-
-        result = await asyncio.to_thread(run_gap_analysis, url1=url1, url2=url2, load_plugins=server_plugins_enabled())
-
         from geo_optimizer.core.audit import run_full_audit
         from geo_optimizer.core.gap_analysis import build_gap_analysis
 
@@ -2427,8 +2425,6 @@ async def gap_analysis(request: Request, body: GapAnalysisRequest):
         ) from exc
 
     # Format response
-    from geo_optimizer.core.gap_analysis import build_gap_analysis
-
     response_data = {
         "weaker_url": result.weaker_url,
         "stronger_url": result.stronger_url,

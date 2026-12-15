@@ -144,11 +144,26 @@ def test_web_gap_analysis_does_not_load_plugins_by_default(monkeypatch):
     _rate_limit_store.clear()
     client = TestClient(app)
     with (
-        # create=True: the endpoint reads this name from module scope, where it is bound only when
-        # GEO_STATS_API_URL is set (known defect N11, separate from the plugin opt-in).
-        patch("geo_optimizer.web.app.validate_public_url", return_value=(True, ""), create=True),
-        patch("geo_optimizer.core.gap_analysis.run_gap_analysis", side_effect=_Stop) as gap,
+        patch("geo_optimizer.utils.validators.validate_public_url", return_value=(True, "")),
+        patch("geo_optimizer.core.audit.run_full_audit", side_effect=_Stop) as audit,
     ):
         client.post("/api/gap-analysis", json={"url1": "https://a.example", "url2": "https://b.example"})
-    gap.assert_called_once()
-    assert gap.call_args.kwargs["load_plugins"] is False
+    audit.assert_called()
+    assert audit.call_args.kwargs["load_plugins"] is False
+
+
+def test_web_gap_analysis_resolves_url_validator_without_stats_url(monkeypatch):
+    """N11: without GEO_STATS_API_URL the handler must not raise NameError on validate_public_url."""
+    pytest.importorskip("starlette")
+    pytest.importorskip("fastapi")
+    from starlette.testclient import TestClient
+
+    from geo_optimizer.web.app import _rate_limit_store, app
+
+    monkeypatch.delenv("GEO_STATS_API_URL", raising=False)
+    _rate_limit_store.clear()
+    # Private address: the real validator must reject it with a 400, not crash with a 500.
+    response = TestClient(app).post(
+        "/api/gap-analysis", json={"url1": "http://127.0.0.1/", "url2": "http://127.0.0.1/"}
+    )
+    assert response.status_code == 400
