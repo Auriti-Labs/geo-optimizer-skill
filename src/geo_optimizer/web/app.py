@@ -74,41 +74,78 @@ _MAX_LOG_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB for /api/logs/analyze
 _LOG_UPLOAD_PATH = "/api/logs/analyze"
 
 
-class BodySizeLimitMiddleware(BaseHTTPMiddleware):
-    """Rejects POST requests with body larger than _MAX_BODY_BYTES (fix #102).
+class _BodyTooLarge(Exception):
+    """Raised from the wrapped ``receive`` when a request body passes its limit."""
+
+
+class BodySizeLimitMiddleware:
+    """Rejects POST requests with a body larger than _MAX_BODY_BYTES (fix #102).
 
     Exception: /api/logs/analyze allows up to _MAX_LOG_UPLOAD_BYTES (10 MB).
+
+    A declared Content-Length is checked up front. A body without one (chunked)
+    is counted chunk by chunk as the application reads it and aborted at the
+    limit, so memory never grows with the size of the upload (fix #806). It is
+    a plain ASGI middleware because ``BaseHTTPMiddleware`` can only read a
+    whole body at once.
     """
 
-    async def dispatch(self, request: Request, call_next):
-        if request.method == "POST":
-            limit = _MAX_LOG_UPLOAD_BYTES if request.url.path == _LOG_UPLOAD_PATH else _MAX_BODY_BYTES
-            content_length = request.headers.get("content-length")
-            if content_length is not None:
-                try:
-                    length_bytes = int(content_length)
-                except (ValueError, TypeError):
-                    return JSONResponse(
-                        status_code=400,
-                        content={"detail": "Invalid Content-Length header."},
-                    )
-                if length_bytes > limit:
-                    return JSONResponse(
-                        status_code=413,
-                        content={"detail": f"Body too large. Limit: {limit} bytes."},
-                    )
-            else:
-                # Fix #411: enforce size limit on chunked/streaming bodies without Content-Length
-                try:
-                    body = await request.body()
-                    if len(body) > limit:
-                        return JSONResponse(
-                            status_code=413,
-                            content={"detail": f"Body too large. Limit: {limit} bytes."},
-                        )
-                except Exception:
-                    return JSONResponse(status_code=400, content={"detail": "Failed to read request body."})
-        return await call_next(request)
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or scope["method"] != "POST":
+            await self.app(scope, receive, send)
+            return
+
+        limit = _MAX_LOG_UPLOAD_BYTES if scope["path"] == _LOG_UPLOAD_PATH else _MAX_BODY_BYTES
+        too_large = JSONResponse(status_code=413, content={"detail": f"Body too large. Limit: {limit} bytes."})
+
+        declared = dict(scope["headers"]).get(b"content-length")
+        if declared is not None:
+            try:
+                length_bytes = int(declared)
+            except ValueError:
+                bad_header = JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+                await bad_header(scope, receive, send)
+                return
+            if length_bytes > limit:
+                await too_large(scope, receive, send)
+                return
+
+        received = 0
+        exceeded = False
+        response_started = False
+
+        async def counting_receive():
+            nonlocal received, exceeded
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    exceeded = True
+                    raise _BodyTooLarge
+            return message
+
+        async def tracking_send(message) -> None:
+            nonlocal response_started
+            if exceeded:
+                # FastAPI turns any error raised while reading the body into its own 400:
+                # replace that answer with the 413, and drop the rest of it.
+                if not response_started:
+                    response_started = True
+                    await too_large(scope, receive, send)
+                return
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counting_receive, tracking_send)
+        except _BodyTooLarge:
+            if response_started:
+                raise
+            await too_large(scope, receive, send)
 
 
 # ─── Middleware: Permanent trailing-slash redirects (SEO) ─────────────────────
