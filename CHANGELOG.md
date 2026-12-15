@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Added
+- Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
+
 ---
 
 ## [4.31.2] — 2026-12-02
