@@ -470,6 +470,7 @@ class TestGeoAuditTool:
             patch("geo_optimizer.core.audit.check_markdown_negotiation_async", new=AsyncMock(return_value=False)),
             patch("geo_optimizer.core.audit.audit_cdn_ai_crawler", return_value=MagicMock()),
         ):
+
             async def _run():
                 res = await run_full_audit_async(url)
                 return res, get_audit_telemetry()
