@@ -39,6 +39,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 - `src/geo_optimizer/web/templates/privacy.html`: a template that said data is stored on Render.com. Its route is commented out in `web/app.py`, so it was not served.
 - `.github/workflows/docker.yml`. It pushed an image to GitHub Container Registry on every tag, but no document, action or script used that image and an anonymous pull is denied, so nobody could use it. Its Docker Hub branch never ran (the secrets were not set). The `Dockerfile` stays for local builds.
 
+### Fixed
+- `docs/json-contract.md` (and its packaged copy in `src/geo_optimizer/web/docs/json-contract.md`) no longer leaves the web API unverified: calling `POST /api/audit` and `GET /api/audit` with `run_full_audit` mocked shows the web API returns `bot_blocks` but not `run_timestamp` (`timestamp` carries the same instant; `run_timestamp` stays CLI-JSON-only). No API behaviour changes; web tests pin both keys (#794).
+
 ---
 
 ## [4.31.2] — 2026-12-02
