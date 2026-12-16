@@ -10,6 +10,42 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ### Added
 - Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
 
+### Fixed
+- Keep thinking adaptive when a saved disabled setting is used with MiniMax-M4.
+- `geo-web` no longer buffers a whole POST body that arrives without `Content-Length`: the size limit is enforced while the body is read, so an oversized chunked upload is rejected at 4 KB (10 MB for `/api/logs/analyze`) instead of filling memory first (#806).
+
+---
+
+## [4.32.1] — 2026-12-15
+
+### Fixed
+- Third-party check plugins stay opt-in (`GEO_ENABLE_PLUGINS=1`) on every MCP tool and `geo-web` route. `geo_fix`, `geo_gap_analysis`, `POST /api/gap-analysis` and `POST /api/analyze-competitors` started their own audits with the engine default and loaded installed plugins even when the operator had not opted in. `run_all_fixes`, `run_gap_analysis` and `run_competitive_narrative_analysis` take a new `load_plugins` argument (default `True`, so the CLI and the Python API are unchanged). Operators who relied on plugin results in those four server paths must now set `GEO_ENABLE_PLUGINS=1`.
+- `MINIMAX_API_BASE_URL` must use `https://`. The MiniMax key is sent as a bearer token to that URL, and an `http://` value used to be accepted, so the key would have crossed the network in clear text. A non-https value now returns a clear error before any request is made.
+- `POST /api/gap-analysis` no longer fails with `NameError: validate_public_url` when `GEO_STATS_API_URL` is not set: the handler imports the validator itself. It also ran four audits per request (a redundant `run_gap_analysis` call before the two real ones); it now runs two.
+
+---
+
+## [4.32.0] — 2026-12-11
+
+### Added
+- A Docker section in the getting-started guide: how to build the image and run `geo audit` with it.
+- A "What reviewers check" section in `CONTRIBUTING.md`: Python floor, future annotations, no output from `core/`, constants in config, offline tests, scoring and wording rules.
+- `geo audit --urls-file FILE`: batch audit from a text or CSV list of URLs (first column, one per row) instead of a sitemap. Same report, `--max-urls` and `--concurrency` as `--sitemap`; every URL goes through the public-URL check and the ones refused are reported and skipped. Text or JSON output only.
+
+### Changed
+- `geo citations`: the SERP providers (today only `serpbase`) are now listed in one table, `SERP_PROVIDERS` in `models/config.py`. The provider choice, the key lookup, the missing-key messages and the check itself read from it, so a second provider needs a table entry and a query function, not a copy of the serpbase branch. No change in behaviour or output for `serpbase`.
+
+### Removed
+- `PROJECT_QUALITY_HISTORY.md`. It was an internal self-assessment with scores out of 10 that stopped at v1.5.0 and carried a status section labelled v4.6.0. It was not the GEO Score and nothing linked to it; the version history lives in this changelog.
+- `content/` (published article list and two drafts) and `LOCAL_SETUP.md` (an Italian setup note that nothing linked to).
+- `.claude/agents/`: ten maintainer agent instruction files that were tracked although `.gitignore` lists `.claude/`. They are not part of the engine or its documentation.
+- `render.yaml` and `Dockerfile.web`: the Render blueprint for the web demo, which answers 503, and its image. The demo link is gone from `site/llms.txt`. The `Dockerfile` for the CLI is unchanged.
+- `src/geo_optimizer/web/templates/privacy.html`: a template that said data is stored on Render.com. Its route is commented out in `web/app.py`, so it was not served.
+- `.github/workflows/docker.yml`. It pushed an image to GitHub Container Registry on every tag, but no document, action or script used that image and an anonymous pull is denied, so nobody could use it. Its Docker Hub branch never ran (the secrets were not set). The `Dockerfile` stays for local builds.
+
+### Fixed
+- `docs/json-contract.md` (and its packaged copy in `src/geo_optimizer/web/docs/json-contract.md`) no longer leaves the web API unverified: calling `POST /api/audit` and `GET /api/audit` with `run_full_audit` mocked shows the web API returns `bot_blocks` but not `run_timestamp` (`timestamp` carries the same instant; `run_timestamp` stays CLI-JSON-only). No API behaviour changes; web tests pin both keys (#794).
+
 ---
 
 ## [4.31.2] — 2026-12-02

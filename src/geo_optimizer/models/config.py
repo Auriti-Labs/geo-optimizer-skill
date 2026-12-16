@@ -1275,3 +1275,14 @@ FIDELITY_MAX_SOURCES: int = 10
 FIDELITY_MAX_CLAIMS: int = 40
 FIDELITY_MIN_CLAIM_WORDS: int = 5
 FIDELITY_MAX_ANSWER_CHARS: int = 20_000
+
+
+# ─── SERP providers for `geo citations` ──────────────────────────────────────
+# Opt-in sources that observe the real Google SERP (and its AI Overview) instead of asking an LLM.
+# Never part of provider auto-detection: each one must be passed with --provider and costs money.
+#   label    — name used in messages
+#   env_var  — environment variable holding the API key
+#   query_fn — attribute of geo_optimizer.core.serp_provider, looked up when called (tests patch it)
+SERP_PROVIDERS: dict[str, dict[str, str]] = {
+    "serpbase": {"label": "serpbase.dev", "env_var": "SERPBASE_API_KEY", "query_fn": "query_serpbase"},
+}

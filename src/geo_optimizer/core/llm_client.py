@@ -12,7 +12,7 @@ Configuration via environment variables:
 MiniMax-specific configuration:
   MINIMAX_API_FORMAT    — openai | anthropic (default: openai)
   MINIMAX_API_BASE_URL  — API root override for another supported region
-  MINIMAX_THINKING      — adaptive | disabled for MiniMax-M3; Flash normalizes either to adaptive
+  MINIMAX_THINKING      — adaptive | disabled for MiniMax-M3; M4 and Flash normalize either to adaptive
 
 Requires: pip install geo-optimizer-skill[llm] (except Perplexity, MiniMax, Gemini and DeepSeek)
 """
@@ -325,6 +325,9 @@ def _query_minimax(prompt: LLMPrompt, *, system: str, api_key: str, model: str, 
     base_url = os.environ.get("MINIMAX_API_BASE_URL", api_config["base_url"]).strip().rstrip("/")
     if not base_url:
         return LLMResponse(error="MINIMAX_API_BASE_URL cannot be empty", provider="minimax", model=model)
+    if not base_url.lower().startswith("https://"):
+        # The bearer key goes to this URL: never send it over plain http.
+        return LLMResponse(error="MINIMAX_API_BASE_URL must use https://", provider="minimax", model=model)
     api_url = f"{base_url}/{api_config['path']}"
 
     thinking = os.environ.get("MINIMAX_THINKING", "").strip().lower()
@@ -356,8 +359,8 @@ def _query_minimax(prompt: LLMPrompt, *, system: str, api_key: str, model: str, 
         }
 
     if thinking:
-        # Flash does not support disabled thinking, including saved M3 settings.
-        payload["thinking"] = {"type": "adaptive" if model == "MiniMax-M3.1-Flash" else thinking}
+        # M4 and Flash require adaptive thinking even when reusing saved M3 settings.
+        payload["thinking"] = {"type": "adaptive" if model in {"MiniMax-M4", "MiniMax-M3.1-Flash"} else thinking}
 
     try:
         resp = requests.post(

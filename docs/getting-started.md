@@ -141,3 +141,23 @@ bash ~/geo-optimizer-skill/update.sh
 ```
 
 Pulls the latest commits, updates dependencies, and keeps your `./geo` wrapper intact.
+
+---
+
+## 7. Docker
+
+The repository has a `Dockerfile` for the command line tool. Build it and pass the same arguments you would give to `geo`:
+
+```bash
+docker build -t geo-optimizer .
+docker run --rm geo-optimizer audit --url https://example.com
+docker run --rm geo-optimizer audit --url https://example.com --format json
+```
+
+To keep a report, mount a folder and write into it:
+
+```bash
+docker run --rm -v "$(pwd):/output" geo-optimizer audit --url https://example.com --format html --output /output/report.html
+```
+
+The image runs as a non-root user and its entry point is `geo`. The project does not publish a prebuilt image, so building it from the repository is the way to use it.

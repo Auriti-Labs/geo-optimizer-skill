@@ -6,7 +6,7 @@
 
 ### The open-source **Answer Engine Optimization (AEO)** & **Generative Engine Optimization (GEO)** toolkit.
 
-**GEO Optimizer** is the open-source engine behind **[GeoReady](https://geoready.dev/?utm_source=github&utm_medium=readme&utm_campaign=entity)**, the hosted AI visibility audit at geoready.dev. Run it here from the terminal, or in the browser on geoready.dev.
+**GEO Optimizer** (`geo-optimizer-skill`, by Auriti Labs) is the open-source engine behind **[GeoReady](https://geoready.dev/?utm_source=github&utm_medium=readme&utm_campaign=entity)**, the hosted AI visibility audit at geoready.dev. Run it here from the terminal, or in the browser on geoready.dev.
 
 One command scores any website 0–100 on how ready it is for **ChatGPT, Perplexity, Gemini, Claude, and Google AI Overviews** to crawl and read it, then tells you exactly what to fix. The score measures technical readiness, not whether an engine will cite you.
 
@@ -22,6 +22,8 @@ uvx --from geo-optimizer-skill geo audit --url https://yoursite.com
 ```
 
 *No install, no account, no API key. Runs in seconds.*
+
+If this saved you time, [a star on GitHub](https://github.com/auriti-labs/geo-optimizer-skill/stargazers) helps others find it.
 
 **No terminal?** Paste your URL into the browser version instead. Same engine, free, no account:
 
@@ -45,7 +47,7 @@ uvx --from geo-optimizer-skill geo audit --url https://yoursite.com
 
 *Also called GEO, AI SEO, or LLM SEO — same problem: an answer engine gives one response and cites a handful of sources. Ranking on Google does not make you one of them. Being reachable, parseable and quotable are conditions for being cited, not a promise of it.*
 
-**20 CLI commands** · **9 scoring categories** · **27 AI crawlers checked** · **47 content checks** · **12 MCP tools** · **8 output formats** · **2,000+ tests**
+**20 CLI commands** · **9 scoring categories** · **27 AI crawlers checked** · **47 content checks** · **12 MCP tools** · **8 output formats** · **2,900+ tests**
 
 ### What a real audit looks like
 
@@ -286,7 +288,7 @@ Treat AI visibility like test coverage. The GitHub Action scores your site, fail
 
 ```yaml
 # .github/workflows/geo.yml
-- uses: Auriti-Labs/geo-optimizer-skill@v4.31.2
+- uses: Auriti-Labs/geo-optimizer-skill@v4.32.1
   with:
     url: https://yoursite.com
     min-score: 70        # fail the build below 70
@@ -468,7 +470,7 @@ Yes. The MIT license permits commercial use, modification, and redistribution wi
 No. The CLI fetches only the URL you audit and any AI provider you configure with your own API key (`geo citations`). There is no telemetry, no phone-home, and no account requirement — the audit runs entirely on your machine.
 
 **How long does an audit take?**
-A single-URL audit runs in a few seconds. A sitemap batch depends on size and the `--max-urls` cap (default 25). The full test suite of 2,000+ tests runs in CI on every push across Python 3.10–3.14.
+A single-URL audit runs in a few seconds. A sitemap batch depends on size and the `--max-urls` cap (default 25). The full test suite of 2,900+ tests runs in CI on every push across Python 3.10–3.14.
 
 **Can I use it in CI/CD?**
 Yes. The GitHub Action fails the build below a score threshold and can emit SARIF findings for the GitHub Security tab. Any CI that runs Python works (GitLab, Jenkins, CircleCI), and `geo drift --fail-on warning` catches regressions between deploys.
@@ -489,7 +491,7 @@ Yes. *AI Search Engineering: A Technical Guide to Generative Engine Optimization
 
 ## Roadmap
 
-Focused release waves, not noisy patches: 112 releases since February 2026, currently **v4.31.2**. Next up is the v5.0 cycle — signal architecture, retrieval surface analysis, and scoring recalibration. Calendar and direction: [docs/ROADMAP.md](docs/ROADMAP.md).
+Focused release waves, not noisy patches: 113 releases since February 2026, currently **v4.32.1**. Next up is the v5.0 cycle — signal architecture, retrieval surface analysis, and scoring recalibration. Calendar and direction: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
@@ -498,7 +500,7 @@ Focused release waves, not noisy patches: 112 releases since February 2026, curr
 ```bash
 git clone https://github.com/Auriti-Labs/geo-optimizer-skill.git
 cd geo-optimizer-skill && pip install -e ".[dev]"
-pytest tests/ -v   # 2,000+ tests, HTTP mocked
+pytest tests/ -v   # 2,900+ tests, HTTP mocked
 ```
 
 [Bug reports](https://github.com/Auriti-Labs/geo-optimizer-skill/issues/new?template=bug_report.yml) · [Feature requests](https://github.com/Auriti-Labs/geo-optimizer-skill/issues/new?template=feature_request.yml) · [CONTRIBUTING.md](CONTRIBUTING.md)

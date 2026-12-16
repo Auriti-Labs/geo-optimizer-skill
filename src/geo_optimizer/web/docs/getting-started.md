@@ -8,7 +8,7 @@ Get the toolkit installed and run your first GEO audit in under 5 minutes.
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| Python | 3.9+ | [python.org](https://python.org) |
+| Python | 3.10+ | [python.org](https://python.org) |
 | git | any | [git-scm.com](https://git-scm.com) |
 | Website | — | Must be publicly accessible via HTTPS |
 
@@ -123,7 +123,7 @@ Each section shows what passed and what's missing:
 
 ## 5. What to Fix First
 
-Follow this priority order — each step has the highest ROI before moving to the next:
+Follow this priority order — an editorial order that starts with what blocks access, then what is cheapest to fix; it is not a measured return:
 
 1. **robots.txt** — Add all 27 AI bots. Takes 5 minutes. Affects whether bots can crawl you at all. → [AI Bots Reference](ai-bots-reference.md)
 2. **llms.txt** — Generate it from your sitemap. Takes 2 minutes. → [Generating llms.txt](llms-txt.md)
@@ -141,3 +141,23 @@ bash ~/geo-optimizer-skill/update.sh
 ```
 
 Pulls the latest commits, updates dependencies, and keeps your `./geo` wrapper intact.
+
+---
+
+## 7. Docker
+
+The repository has a `Dockerfile` for the command line tool. Build it and pass the same arguments you would give to `geo`:
+
+```bash
+docker build -t geo-optimizer .
+docker run --rm geo-optimizer audit --url https://example.com
+docker run --rm geo-optimizer audit --url https://example.com --format json
+```
+
+To keep a report, mount a folder and write into it:
+
+```bash
+docker run --rm -v "$(pwd):/output" geo-optimizer audit --url https://example.com --format html --output /output/report.html
+```
+
+The image runs as a non-root user and its entry point is `geo`. The project does not publish a prebuilt image, so building it from the repository is the way to use it.

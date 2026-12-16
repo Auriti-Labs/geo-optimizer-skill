@@ -247,7 +247,7 @@ Each paragraph should pass the "citation test": could an AI engine quote this pa
 
 ### Phase 1 — Quick Wins (Days 1–3)
 
-Focus on the two highest-ROI methods first.
+Start with the two cheapest methods to apply. This is an editorial suggestion about effort, not a measured return.
 
 1. **Statistics** — Go through your top 5 pages. Find every vague claim ("many users", "significant improvement") and replace it with a specific number. Add the source and year.
 2. **Cite Sources** — Add 2–3 inline links to authoritative sources per page. Use `According to [Source](URL), ...` format.

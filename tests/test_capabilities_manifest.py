@@ -77,3 +77,71 @@ def test_readme_command_count_matches_the_cli():
     assert not stale
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     assert not re.search(r"\ball \d+\b", skill)  # SKILL.md names no command count that could drift
+
+
+# --- plugin loading contract: manifest, SKILL.md and call sites stay aligned --------------------
+
+_AUDIT_ENTRY_POINTS = {
+    "run_full_audit",
+    "run_full_audit_async",
+    "run_all_fixes",
+    "run_gap_analysis",
+    "run_competitive_narrative_analysis",
+}
+
+
+def _name_of(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return None
+
+
+def _audit_calls_without_load_plugins(path: Path) -> list[int]:
+    """Lines where an audit entry point is called (directly or through to_thread) with no load_plugins."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    bad = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        target = _name_of(node.func)
+        direct = target in _AUDIT_ENTRY_POINTS
+        wrapped = target in {"to_thread", "run_in_executor"} and any(
+            _name_of(a) in _AUDIT_ENTRY_POINTS for a in node.args
+        )
+        if (direct or wrapped) and "load_plugins" not in {k.arg for k in node.keywords}:
+            bad.append(node.lineno)
+    return bad
+
+
+@pytest.mark.parametrize("rel", ["src/geo_optimizer/mcp/server.py", "src/geo_optimizer/web/app.py"])
+def test_server_entry_points_always_decide_plugin_loading(rel):
+    """MCP and geo-web are exposed to other people: an audit call without load_plugins would bypass the opt-in."""
+    assert _audit_calls_without_load_plugins(ROOT / rel) == []
+
+
+def test_manifest_plugin_opt_in_matches_the_code(monkeypatch):
+    from geo_optimizer.core.registry import server_plugins_enabled
+
+    var = MANIFEST["mcp_tools"]["plugins_enable_env"]
+    assert var == MANIFEST["geo_web"]["plugins_enable_env"] == "GEO_ENABLE_PLUGINS"
+    monkeypatch.delenv(var, raising=False)
+    assert server_plugins_enabled() is False
+    monkeypatch.setenv(var, "1")
+    assert server_plugins_enabled() is True
+
+
+def test_plugin_copy_of_the_skill_is_identical_to_the_root_skill():
+    root = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    copy = (ROOT / "plugins/geo-optimizer/skills/geo-optimizer/SKILL.md").read_text(encoding="utf-8")
+    assert root == copy, "run `python scripts/build_ai_context.py`"
+
+
+def test_skill_reference_links_point_at_existing_files():
+    import re
+
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    names = re.findall(r"/blob/main/references/([\w.-]+\.md)\)", text)
+    assert names, "SKILL.md links no reference file"
+    assert [n for n in names if not (ROOT / "references" / n).is_file()] == []

@@ -518,6 +518,35 @@ def _serp(organic=None, ai_overview_text="", ai_overview_sources=None, ai_overvi
     )
 
 
+class TestSerpProviderTable:
+    """A provider listed in SERP_PROVIDERS is resolved, checked and offered without serpbase-specific code."""
+
+    def _register(self, monkeypatch):
+        from geo_optimizer.models.config import SERP_PROVIDERS
+
+        monkeypatch.setitem(
+            SERP_PROVIDERS, "fakeserp", {"label": "fake", "env_var": "FAKESERP_API_KEY", "query_fn": "query_fakeserp"}
+        )
+
+    def test_listed_provider_uses_its_own_env_key_and_query_function(self, monkeypatch):
+        self._register(monkeypatch)
+        monkeypatch.setenv("FAKESERP_API_KEY", "fk-test")
+        assert citations_mod.resolve_provider("fakeserp") == ("fakeserp", "fk-test")
+        with patch("geo_optimizer.core.serp_provider.query_fakeserp", create=True) as mock_q:
+            mock_q.return_value = _serp(ai_overview_present=True, ai_overview_sources=["https://acme.com/a"])
+            result = run_citation_check("Acme", "acme.com", queries=["q"], provider="fakeserp", api_key="fk-test")
+        mock_q.assert_called_once_with("q", api_key="fk-test")
+        assert result.entries[0].domain_cited and result.entries[0].platform == "google_serp"
+
+    def test_missing_key_message_names_every_listed_key(self, monkeypatch):
+        self._register(monkeypatch)
+        monkeypatch.delenv("FAKESERP_API_KEY", raising=False)
+        for var in ("GEO_LLM_API_KEY", "PERPLEXITY_API_KEY", "SERPBASE_API_KEY"):
+            monkeypatch.delenv(var, raising=False)
+        result = run_citation_check("Acme", "acme.com", provider="fakeserp", api_key=None)
+        assert "SERPBASE_API_KEY" in result.skipped_reason and "FAKESERP_API_KEY" in result.skipped_reason
+
+
 class TestRunCitationCheckServpbase:
     """run_citation_check(provider="serpbase", ...) — Google SERP + AI Overview (#527)."""
 

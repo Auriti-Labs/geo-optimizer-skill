@@ -270,6 +270,39 @@ def test_get_audit_senza_url_ritorna_422(client):
     assert response.status_code == 422
 
 
+# ─── Test: bot_blocks / run_timestamp nel contratto web (#794) ─────────────────
+
+
+def test_post_audit_web_api_includes_bot_blocks_but_not_run_timestamp(client):
+    """POST /api/audit espone bot_blocks (verbatim) ma non run_timestamp: l'istante è in timestamp."""
+    mock_result = _make_mock_audit_result()
+    mock_result.bot_blocks = [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        response = client.post("/api/audit", json={"url": "https://example.com"})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["bot_blocks"] == [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+    assert "run_timestamp" not in data
+    assert data["timestamp"] == mock_result.timestamp
+
+
+def test_get_audit_web_api_includes_bot_blocks_but_not_run_timestamp(client):
+    """GET /api/audit ha lo stesso contratto di POST: bot_blocks presente, run_timestamp assente."""
+    mock_result = _make_mock_audit_result()
+    mock_result.bot_blocks = [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        response = client.get("/api/audit?url=https://example.com")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["bot_blocks"] == [{"bot": "GPTBot", "mechanism": "robots_txt"}]
+    assert "run_timestamp" not in data
+    assert data["timestamp"] == mock_result.timestamp
+
+
 # ─── Test: cache ─────────────────────────────────────────────────────────────
 
 
@@ -889,3 +922,57 @@ def test_headless_mode_without_static_dir(tmp_path):
     assert "web UI is not mounted" in data["message"]
     assert data["docs"] == "/docs"
     assert data["health"] == "/health"
+
+
+# ─── Body size limit on chunked requests (issue #806) ─────────────────────────
+
+
+def test_chunked_body_over_limit_is_rejected(client):
+    """A body with no Content-Length that passes the limit gets 413, not a crash."""
+
+    def chunks():
+        for _ in range(8):
+            yield b"A" * 1024
+
+    resp = client.post("/api/audit", content=chunks())
+    assert resp.status_code == 413
+
+
+def test_chunked_body_under_limit_reaches_the_route(client):
+    """A small chunked body is not blocked by the middleware."""
+
+    def chunks():
+        yield b'{"url": '
+        yield b'"not a url"}'
+
+    resp = client.post("/api/audit", content=chunks())
+    assert resp.status_code != 413
+
+
+def test_body_limit_stops_reading_at_the_limit():
+    """The middleware must stop pulling chunks once the limit is passed."""
+    from geo_optimizer.web.app import _MAX_BODY_BYTES, BodySizeLimitMiddleware
+
+    pulled = 0
+    chunk = b"A" * 1024
+
+    async def receive():
+        nonlocal pulled
+        pulled += 1
+        # An endless upload: the test fails by running out of time if it is ever read in full.
+        return {"type": "http.request", "body": chunk, "more_body": True}
+
+    async def app(scope, receive, send):
+        while True:
+            await receive()
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "method": "POST", "path": "/api/audit", "headers": []}
+    asyncio.run(BodySizeLimitMiddleware(app)(scope, receive, send))
+
+    assert sent[0]["status"] == 413
+    assert pulled <= _MAX_BODY_BYTES // len(chunk) + 1

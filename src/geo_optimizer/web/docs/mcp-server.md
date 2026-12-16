@@ -12,7 +12,7 @@ Install with the `mcp` extra:
 pip install geo-optimizer-skill[mcp]
 ```
 
-This installs the `geo-mcp` entry point alongside the `mcp` Python SDK (1.x). The MCP server requires Python 3.10 or later; on Python 3.9 the extra installs nothing.
+This installs the `geo-mcp` entry point alongside the `mcp` Python SDK (1.x). The MCP server requires Python 3.10 or later, as does this distribution (`requires-python = ">=3.10"`); on Python 3.9 pip rejects this release or selects an older compatible release rather than silently skipping the extra.
 
 ---
 
@@ -331,6 +331,8 @@ Return the Trust Stack Score for a website. Aggregates five trust layers: techni
 ### 11. `geo_negative_signals`
 
 Check negative signals that reduce AI citation probability. Detects CTA overload, thin content, keyword stuffing, mixed signals, and other anti-citation patterns.
+
+Link targets are not fetched by this tool: `empty_links_count` counts hrefs that point nowhere in the markup (`href=""`, `#`, `javascript:void(0)`), while `broken_links_count` stays `null` (not verified). Use `geo audit --check-links` to verify internal link targets.
 
 | Argument | Type | Required | Description |
 |----------|------|----------|-------------|

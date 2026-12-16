@@ -18,6 +18,7 @@ from collections import Counter
 from urllib.parse import urlparse
 
 from geo_optimizer.core.llm_client import _PROVIDER_ENV_KEYS, detect_provider, query_llm
+from geo_optimizer.models.config import SERP_PROVIDERS
 from geo_optimizer.models.results import CitationCheckEntry, CitationCheckResult
 from geo_optimizer.utils.brand_match import brand_pattern
 
@@ -94,15 +95,15 @@ def resolve_provider(provider: str | None = None) -> tuple[str | None, str | Non
     Perplexity when its key is set (real web citations), falling back to
     the standard auto-detection chain.
 
-    "serpbase" (Google SERP + AI Overview observation, #527) is resolved
-    only when explicitly requested — it is never part of the default
-    auto-detection chain, since it observes Google directly rather than
-    asking an LLM, and is a paid API past its 100 free searches.
+    A SERP provider from ``SERP_PROVIDERS`` (Google SERP + AI Overview observation,
+    #527) is resolved only when explicitly requested — it is never part of the
+    default auto-detection chain, since it observes Google directly rather than
+    asking an LLM, and is a paid API.
     """
     import os
 
-    if provider == "serpbase":
-        return "serpbase", os.environ.get("SERPBASE_API_KEY") or None
+    if provider in SERP_PROVIDERS:
+        return provider, os.environ.get(SERP_PROVIDERS[provider]["env_var"]) or None
 
     if provider:
         key = os.environ.get("GEO_LLM_API_KEY", "") or os.environ.get(_PROVIDER_ENV_KEYS.get(provider, ""), "")
@@ -155,7 +156,9 @@ def run_citation_check(
             skipped_reason=(
                 "No AI provider configured. Set PERPLEXITY_API_KEY (recommended: real web citations) "
                 "or OPENAI_API_KEY / ANTHROPIC_API_KEY / GROQ_API_KEY / MINIMAX_API_KEY / "
-                "GEMINI_API_KEY / DEEPSEEK_API_KEY / SERPBASE_API_KEY (Google SERP + AI Overview)."
+                "GEMINI_API_KEY / DEEPSEEK_API_KEY"
+                + "".join(f" / {spec['env_var']} (Google SERP + AI Overview)" for spec in SERP_PROVIDERS.values())
+                + "."
             ),
             brand=brand,
             domain=domain,
@@ -163,8 +166,8 @@ def run_citation_check(
 
     brand_matcher = brand_pattern(brand)
 
-    if provider == "serpbase":
-        return _run_serpbase_citation_check(brand, domain, query_list, api_key, brand_matcher)
+    if provider in SERP_PROVIDERS:
+        return _run_serp_citation_check(provider, brand, domain, query_list, api_key, brand_matcher)
 
     entries: list[CitationCheckEntry] = []
     other_domains: Counter[str] = Counter()
@@ -297,24 +300,28 @@ def run_citation_check(
     )
 
 
-def _run_serpbase_citation_check(
+def _run_serp_citation_check(
+    provider: str,
     brand: str,
     domain: str,
     query_list: list[str],
     api_key: str,
     brand_matcher: re.Pattern,
 ) -> CitationCheckResult:
-    """Google SERP-based citation check via serpbase.dev (#527).
+    """Google SERP-based citation check through one of ``SERP_PROVIDERS`` (#527).
 
     Observes the organic results and AI Overview (when Google renders one)
     directly, instead of asking an LLM. Each query is a single live SERP
     snapshot: `--runs` sampling doesn't apply here the way it does to a
     non-deterministic LLM answer — resampling the same SERP would just
-    multiply paid serpbase calls for no corresponding benefit, so every
+    multiply paid SERP calls for no corresponding benefit, so every
     entry reports `runs=1` and the aggregate has no confidence interval
     (`stable` stays False, same as a one-run LLM check).
     """
-    from geo_optimizer.core.serp_provider import query_serpbase
+    from geo_optimizer.core import serp_provider
+
+    spec = SERP_PROVIDERS[provider]
+    query = getattr(serp_provider, spec["query_fn"])
 
     entries: list[CitationCheckEntry] = []
     other_domains: Counter[str] = Counter()
@@ -325,7 +332,7 @@ def _run_serpbase_citation_check(
     ai_overview_seen = 0
 
     for query_text in query_list:
-        response = query_serpbase(query_text, api_key=api_key)
+        response = query(query_text, api_key=api_key)
         if response.error:
             entries.append(CitationCheckEntry(query=query_text, platform="google_serp", runs=1, error=response.error))
             continue
@@ -374,7 +381,7 @@ def _run_serpbase_citation_check(
     # actually surfaces is undocumented and query-dependent, so this is
     # logged rather than asserted or exposed as a scoring signal.
     if query_list:
-        logger.info("serpbase: AI Overview present in %d/%d queries", ai_overview_seen, len(query_list))
+        logger.info("%s: AI Overview present in %d/%d queries", provider, ai_overview_seen, len(query_list))
 
     if queries_answered == 0:
         first_error = next((e.error for e in entries if e.error), "all queries failed")

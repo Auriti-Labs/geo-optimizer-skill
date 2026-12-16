@@ -12,7 +12,7 @@ Install with the `mcp` extra:
 pip install geo-optimizer-skill[mcp]
 ```
 
-This installs the `geo-mcp` entry point alongside the `mcp` Python SDK (1.x).
+This installs the `geo-mcp` entry point alongside the `mcp` Python SDK (1.x). The MCP server requires Python 3.10 or later, as does this distribution (`requires-python = ">=3.10"`); on Python 3.9 pip rejects this release or selects an older compatible release rather than silently skipping the extra.
 
 ---
 

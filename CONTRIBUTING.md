@@ -212,6 +212,20 @@ The following types of PRs will be declined without review:
 
 If you work for a company and want to contribute, that's welcome — just contribute code or fixes that stand on their own merit, independent of your employer's products.
 
+### What reviewers check
+
+These conventions hold across the whole codebase today, and a PR that breaks one will be asked to change:
+
+- **Python 3.10 and later.** CI runs 3.10 to 3.14 (`requires-python = ">=3.10"`).
+- **`from __future__ import annotations`** at the top of every `.py` file under `src/`.
+- **No output from `core/`.** Core modules return dataclasses and never call `print`; the CLI layer formats the output.
+- **Constants in `models/config.py`**, not hardcoded in the check that uses them.
+- **Tests run offline.** Mock HTTP; mark anything that needs the network with `network` so `pytest -m "not network"` stays clean.
+- **A change to a score is a rubric decision.** A new check that adds points arrives in a new, opt-in rubric version; an informational check with 0 points does not change the score.
+- **Wording makes no promise about citations.** Describe what a check finds on the page, not what an answer engine will do with it.
+
+Open an issue first for anything that changes output shape, scoring or a public contract (`docs/json-contract.md`).
+
 ### PR Checklist
 
 Before submitting:

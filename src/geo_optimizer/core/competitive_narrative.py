@@ -252,8 +252,12 @@ def extract_competitor_narrative(url: str, audit: AuditResult) -> CompetitorNarr
 def run_competitive_narrative_analysis(
     target_url: str,
     competitor_urls: list[str],
+    load_plugins: bool = True,
 ) -> CompetitiveNarrativeResult:
     """Esegue analisi competitiva narrativa completa.
+
+    ``load_plugins`` controlla se gli audit caricano i plugin di terze parti (i server passano
+    ``server_plugins_enabled()``).
 
     Processo:
     1. Audit target
@@ -288,7 +292,7 @@ def run_competitive_narrative_analysis(
             result.summary = f"Error: Invalid target URL - {reason}"
             return result
 
-        target_audit = run_full_audit(target_url)
+        target_audit = run_full_audit(target_url, load_plugins=load_plugins)
     except Exception as exc:
         result.summary = f"Error auditing target: {exc}"
         return result
@@ -304,7 +308,7 @@ def run_competitive_narrative_analysis(
                 logger.warning("Skipping invalid URL: %s - %s", url, reason)
                 continue
 
-            competitor_audit = run_full_audit(url)
+            competitor_audit = run_full_audit(url, load_plugins=load_plugins)
             narrative = extract_competitor_narrative(url, competitor_audit)
             result.competitors.append(narrative)
         except Exception as exc:

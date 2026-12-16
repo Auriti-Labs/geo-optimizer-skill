@@ -71,6 +71,9 @@ geo audit --sitemap https://yoursite.com/sitemap.xml --max-urls 25
 # Batch audit as JSON
 geo audit --sitemap https://yoursite.com/sitemap.xml --format json
 
+# Batch audit from a list (one URL per row, first column of a CSV)
+geo audit --urls-file urls.csv --max-urls 25
+
 # Compare with the legacy v1 rubric
 geo audit --url https://yoursite.com --score-version 1
 ```
@@ -81,6 +84,7 @@ geo audit --url https://yoursite.com --score-version 1
 |------|----------|-------------|
 | `--url` | Yes* | Full URL of the site to audit (must include `https://`) |
 | `--sitemap` | Yes* | XML sitemap URL to audit multiple pages in one run |
+| `--urls-file` | Yes* | Text or CSV file with one URL per row (first column) to audit multiple pages in one run, instead of `--sitemap`. A first row reading `url`, blank rows and `#` comments are skipped; a bare domain gets `https://`; URLs that are not public are skipped with a warning; limited by `--max-urls`; text or JSON output only |
 | `--format` | No | Output format: `text` (default), `json`, `rich`, `html`, `sarif`, `junit`, `github` |
 | `--max-urls` | No | Maximum number of sitemap URLs to audit in batch mode (default: `50`) |
 | `--concurrency` | No | Concurrent page audits in batch mode (default: `5`) |

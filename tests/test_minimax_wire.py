@@ -12,7 +12,7 @@ from geo_optimizer.core.llm_client import query_llm
 
 @pytest.mark.parametrize("api_format", ["openai", "anthropic"])
 @pytest.mark.parametrize("host", ["api.minimax.io", "api.minimaxi.com"])
-@pytest.mark.parametrize("model", ["MiniMax-M3.1-Flash", "MiniMax-M3", "MiniMax-M2.7", "custom-model"])
+@pytest.mark.parametrize("model", ["MiniMax-M4", "MiniMax-M3.1-Flash", "MiniMax-M3", "MiniMax-M2.7", "custom-model"])
 @pytest.mark.parametrize("thinking", ["", "adaptive", "disabled"])
 def test_minimax_serialized_request_contract(monkeypatch, api_format, host, model, thinking):
     root = "v1" if api_format == "openai" else "anthropic"
@@ -49,7 +49,7 @@ def test_minimax_serialized_request_contract(monkeypatch, api_format, host, mode
     assert captured["headers"]["Authorization"] == "Bearer test-key"
     assert body["model"] == model
     if thinking:
-        expected = "adaptive" if model == "MiniMax-M3.1-Flash" else thinking
+        expected = "adaptive" if model in {"MiniMax-M4", "MiniMax-M3.1-Flash"} else thinking
         assert body["thinking"] == {"type": expected}
     else:
         assert "thinking" not in body

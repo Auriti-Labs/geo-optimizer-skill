@@ -12,7 +12,7 @@
 # da variabili d'ambiente e vengono validati prima dell'uso.
 
 name: "GEO Optimizer Audit"
-description: "Audit a website's technical readiness for AI search and generate actionable recommendations."
+description: "GEO Optimizer (geo-optimizer-skill, by Auriti Labs): audit a website's technical readiness for AI search and get actionable recommendations."
 author: "Auriti Labs"
 
 branding:

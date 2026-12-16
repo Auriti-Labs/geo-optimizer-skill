@@ -535,6 +535,43 @@ class TestAuditCommand:
         assert call_args[1]["max_urls"] == 50
         assert call_args[1]["concurrency"] == 5
 
+    @patch("geo_optimizer.cli.audit_cmd.run_batch_audit_urls")
+    @patch("geo_optimizer.cli.audit_cmd.read_urls_file")
+    def test_audit_urls_file_text_output(self, mock_read, mock_batch_urls, runner, sample_batch_audit_result, tmp_path):
+        """geo audit --urls-file audits the listed URLs and prints the batch report."""
+        mock_read.return_value = (["https://a.example/", "https://b.example/"], [("localhost", "not public")])
+        mock_batch_urls.return_value = sample_batch_audit_result
+        urls = tmp_path / "urls.csv"
+        urls.write_text("url\nhttps://a.example/\n", encoding="utf-8")
+        result = runner.invoke(cli, ["audit", "--urls-file", str(urls), "--max-urls", "7"])
+        assert result.exit_code == 0
+        assert "GEO BATCH AUDIT" in result.output
+        assert "Skipped localhost" in result.output
+        args, kwargs = mock_batch_urls.call_args
+        assert args[0] == ["https://a.example/", "https://b.example/"]
+        assert kwargs["max_urls"] == 7
+        assert kwargs["source"] == "file:urls.csv"
+
+    @patch("geo_optimizer.cli.audit_cmd.read_urls_file", return_value=([], [("localhost", "not public")]))
+    def test_audit_urls_file_without_valid_urls_fails(self, _mock_read, runner, tmp_path):
+        """A file with no public URL is an error, not an empty report."""
+        urls = tmp_path / "urls.txt"
+        urls.write_text("localhost\n", encoding="utf-8")
+        result = runner.invoke(cli, ["audit", "--urls-file", str(urls)])
+        assert result.exit_code == 1
+        assert "No valid public URLs" in result.output
+
+    def test_audit_urls_file_rejects_url_and_non_batch_format(self, runner, tmp_path):
+        """--urls-file cannot be combined with --url, and needs text or json output."""
+        urls = tmp_path / "urls.txt"
+        urls.write_text("https://a.example/\n", encoding="utf-8")
+        both = runner.invoke(cli, ["audit", "--url", "https://a.example", "--urls-file", str(urls)])
+        assert both.exit_code != 0
+        assert "alone" in both.output
+        html = runner.invoke(cli, ["audit", "--urls-file", str(urls), "--format", "html"])
+        assert html.exit_code != 0
+        assert "--urls-file" in html.output
+
     @patch("geo_optimizer.cli.audit_cmd.validate_public_url", return_value=(True, None))
     @patch("geo_optimizer.cli.audit_cmd.discover_sitemap", return_value="https://example.com/sitemap.xml")
     @patch("geo_optimizer.cli.audit_cmd.run_batch_audit")

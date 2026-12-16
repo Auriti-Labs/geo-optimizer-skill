@@ -8,10 +8,14 @@ from geo_optimizer.models.config import SCORING_BY_VERSION
 from geo_optimizer.models.results import AuditResult, GapAction, GapAnalysisResult
 
 
-def run_gap_analysis(url1: str, url2: str) -> GapAnalysisResult:
-    """Esegue due audit e restituisce una gap analysis ordinata per impatto."""
-    result1 = run_full_audit(url1)
-    result2 = run_full_audit(url2)
+def run_gap_analysis(url1: str, url2: str, load_plugins: bool = True) -> GapAnalysisResult:
+    """Esegue due audit e restituisce una gap analysis ordinata per impatto.
+
+    ``load_plugins`` controlla se i due audit caricano i plugin di terze parti (i server passano
+    ``server_plugins_enabled()``).
+    """
+    result1 = run_full_audit(url1, load_plugins=load_plugins)
+    result2 = run_full_audit(url2, load_plugins=load_plugins)
     return build_gap_analysis(result1, result2)
 
 
