@@ -67,6 +67,14 @@ have been removed from this reference.
 
 Note: `Google-Extended` is a `robots.txt` token, not a separate user-agent. Per Google's own documentation, it controls only whether content is used to improve Gemini Apps and Vertex AI generative models — it has no effect on Search inclusion or AI Overviews eligibility, which are governed entirely by standard Googlebot access. AI Overviews and AI Mode follow Googlebot access and snippet controls (`nosnippet`, `max-snippet`); the audit's manual check `G-GENAI-CONTROL` asks you to review the Search Console generative-AI opt-out ([Google's AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)). Blocking Google-Extended alone does not opt a site out of AI Overviews.
 
+### Google user-triggered agent fetcher
+
+| Bot | Type | Purpose | Crawl Frequency |
+|-----|------|---------|----------------|
+| `Google-Agent` | On-demand agent | Fetches a page for an AI agent hosted on Google infrastructure, when a user asks it to | As needed |
+
+`Google-Agent` is recognised in server logs (`geo logs`) but is not one of the 27 bots the audit grades against `robots.txt`, and `geo fix` writes no rule for it. Google documents that user-triggered fetchers generally ignore `robots.txt`, so allowing or blocking it there is not a reliable control. Its user agent contains `compatible; Google-Agent` and can be forged. Google's description: [user-triggered fetchers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent).
+
 ### Microsoft (Copilot)
 
 | Bot | Type | Purpose | Crawl Frequency |

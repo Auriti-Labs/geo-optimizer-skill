@@ -224,6 +224,22 @@ BOT_TIERS = {
 # current docs, so it is excluded here even though it is Anthropic's bot).
 CITATION_BOTS = {"OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "Googlebot", "Applebot"}
 
+# User-triggered agent fetchers: fetch a page on behalf of a person through an AI agent. Google documents
+# (user-triggered fetchers, checked 2026-12-16) that Google-Agent acts for AI agents hosted on Google
+# infrastructure, that fetchers started by a user generally ignore robots.txt, and its user agent can be
+# forged. They are therefore recognised in server logs (`geo logs`) only: NOT in AI_BOTS, so they are not
+# graded against robots.txt, never reach CITATION_BOTS or the robots score, and `geo fix` writes no rule for them.
+AGENT_FETCHERS = {
+    "Google-Agent": "Google (user-triggered fetcher for AI agents hosted on Google infrastructure)",
+}
+# Value of BotStats.kind for the bots above
+AGENT_FETCHER_KIND = "user_triggered_agent"
+# Said wherever such a fetcher is reported
+AGENT_FETCHER_ROBOTS_NOTE = (
+    "Google documents that user-triggered fetchers generally ignore robots.txt, and the user agent can be "
+    "forged: a robots.txt rule is not a control for this traffic."
+)
+
 # Human-readable bot labels for user-facing recommendation messages
 ROBOTS_KEY_BOTS_DISPLAY: str = "GPTBot, ClaudeBot, PerplexityBot"
 CITATION_BOTS_DISPLAY: str = "OAI-SearchBot, Claude-SearchBot, PerplexityBot, Googlebot, Applebot"

@@ -9,6 +9,7 @@ import click
 
 from geo_optimizer.core.crawler_ips import fetch_ranges, load_ranges
 from geo_optimizer.core.log_analyzer import analyze_log_file
+from geo_optimizer.models.config import AGENT_FETCHER_ROBOTS_NOTE
 
 
 @click.command(name="logs")
@@ -84,6 +85,9 @@ def _print_text(result) -> None:
         click.echo(f"  {'─' * 25} {'─' * 8} {'─' * 8}")
         for bot in result.bots:
             click.echo(f"  {bot.bot_name:<25} {bot.visits:>8,} {bot.unique_pages:>8}")
+        agents = [bot.bot_name for bot in result.bots if bot.kind]
+        if agents:
+            click.echo(f"\n  Note ({', '.join(agents)}, user-triggered agent fetcher): {AGENT_FETCHER_ROBOTS_NOTE}")
 
     if result.top_pages:
         click.echo("\n  📄 Top crawled pages:")

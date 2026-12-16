@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from geo_optimizer.core.crawler_ips import verify_visits
-from geo_optimizer.models.config import AI_BOTS
+from geo_optimizer.models.config import AGENT_FETCHER_KIND, AGENT_FETCHERS, AI_BOTS
 from geo_optimizer.models.results import BotStats, CrawledPage, LogAnalysisResult
 
 # Apache/Nginx combined log format:
@@ -31,6 +31,9 @@ _DEFAULT_MAX_LINES = 1_000_000
 # Build lowercase UA fragments for matching
 _BOT_UA_FRAGMENTS: dict[str, str] = {}
 for bot_name in AI_BOTS:
+    _BOT_UA_FRAGMENTS[bot_name.lower()] = bot_name
+# User-triggered agent fetchers (Google-Agent): recognised in logs, outside the robots.txt registry
+for bot_name in AGENT_FETCHERS:
     _BOT_UA_FRAGMENTS[bot_name.lower()] = bot_name
 
 
@@ -163,6 +166,7 @@ def _aggregate_bots(bot_visits: dict[str, list[dict]]) -> list[BotStats]:
                 unique_pages=len(pages),
                 first_seen=dates[0] if dates else "",
                 last_seen=dates[-1] if dates else "",
+                kind=AGENT_FETCHER_KIND if bot_name in AGENT_FETCHERS else "",
             )
         )
     return stats

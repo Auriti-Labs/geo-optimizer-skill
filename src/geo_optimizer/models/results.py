@@ -650,6 +650,7 @@ class BotStats:
     unique_pages: int = 0
     first_seen: str = ""
     last_seen: str = ""
+    kind: str = ""  # "user_triggered_agent" for AGENT_FETCHERS (e.g. Google-Agent); empty for the other bots
 
 
 @dataclass
