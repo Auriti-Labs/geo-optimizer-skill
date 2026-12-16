@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+---
+
+## [4.33.0] — 2026-12-16
+
 ### Added
 - Informational advisory on Bing AI controls in `geo audit`, never scored: rubric v5 and every `score_max` are unchanged, it is not a `G-*` check and there is no new command. It reports (1) the legacy `noarchive` and `nocache` directives in `meta robots`, `meta bingbot` or `X-Robots-Tag` (`googlebot` is not a Bing control and is ignored), noted as legacy Bing controls that Microsoft stops reading after 2027-03-01; (2) page-level `ai-training:*` and `ai-grounding:*` values (`disallow`, `disallowextended`) in `meta robots`, `meta bingbot` or `X-Robots-Tag` (including the `Bingbot:` prefix), noted as reducing visibility in Bing AI experiences without guaranteeing inclusion either way; (3) a `__usage_ai-training` group in `robots.txt`. Source: Bing Webmaster blog, 2026-10-30. Parsing ignores case and spaces, directives inside HTML comments and headers addressed to other bots; `allow` is shown as a state without a warning.
 - New optional JSON fields, empty by default: `google_ai.ai_preferences` (`legacy_directives`, `ai_training`, `ai_grounding`, `robots_txt_ai_training`, `sources`, `notes`) and `robots.ai_training_group`. The text output gets one advisory line plus the notes, the rich summary gets short items, and the notes are added to the recommendations. `nocache` is now also recognised when parsing `X-Robots-Tag`. The advisory is part of the Google AI readiness block, so it is not produced with `--score-version 1`.
