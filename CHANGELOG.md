@@ -10,6 +10,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ### Added
 - Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
 
+---
+
+## [4.33.0] — 2026-12-16
+
+### Added
+- Informational advisory on Bing AI controls in `geo audit`, never scored: rubric v5 and every `score_max` are unchanged, it is not a `G-*` check and there is no new command. It reports (1) the legacy `noarchive` and `nocache` directives in `meta robots`, `meta bingbot` or `X-Robots-Tag` (`googlebot` is not a Bing control and is ignored), noted as legacy Bing controls that Microsoft stops reading after 2027-03-01; (2) page-level `ai-training:*` and `ai-grounding:*` values (`disallow`, `disallowextended`) in `meta robots`, `meta bingbot` or `X-Robots-Tag` (including the `Bingbot:` prefix), noted as reducing visibility in Bing AI experiences without guaranteeing inclusion either way; (3) a `__usage_ai-training` group in `robots.txt`. Source: Bing Webmaster blog, 2026-10-30. Parsing ignores case and spaces, directives inside HTML comments and headers addressed to other bots; `allow` is shown as a state without a warning.
+- New optional JSON fields, empty by default: `google_ai.ai_preferences` (`legacy_directives`, `ai_training`, `ai_grounding`, `robots_txt_ai_training`, `sources`, `notes`) and `robots.ai_training_group`. The text output gets one advisory line plus the notes, the rich summary gets short items, and the notes are added to the recommendations. `nocache` is now also recognised when parsing `X-Robots-Tag`. The advisory is part of the Google AI readiness block, so it is not produced with `--score-version 1`.
+- `geo logs` recognises `Google-Agent`, Google's user-triggered fetcher for AI agents hosted on Google infrastructure. It is listed in the new `AGENT_FETCHERS` constant, not in `AI_BOTS`: the robots.txt audit, the scores, `geo fix` and the published "27 AI bots" count are unchanged. Google documents that user-triggered fetchers generally ignore robots.txt and that the user agent can be forged, so the text report adds a note and no robots.txt recommendation is made for it. `BotStats` gets an optional `kind` field (`"user_triggered_agent"` for this bot, empty for the others), so `geo logs --format json` and `POST /api/logs/analyze` carry one new key per bot.
+
+### Changed
+- WebMCP readiness also recognises `registerTool()` registered on `window.toolManager`, the name used by the current W3C draft (the `modelContext` name is still accepted). The README and docs now describe WebMCP as a W3C draft in a Chrome origin trial, and the declarative `toolname` attributes as an explainer that is not part of the specification yet. No scoring change.
+
+---
+
+## [4.32.2] — 2026-12-16
+
 ### Fixed
 - Keep thinking adaptive when a saved disabled setting is used with MiniMax-M4.
 - `geo-web` no longer buffers a whole POST body that arrives without `Content-Length`: the size limit is enforced while the body is read, so an oversized chunked upload is rejected at 4 KB (10 MB for `/api/logs/analyze`) instead of filling memory first (#806).

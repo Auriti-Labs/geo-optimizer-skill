@@ -343,3 +343,23 @@ def classify_bot(
             disallow_paths=rules.disallow,
             via_wildcard=via_wildcard,
         )
+
+
+def usage_group_state(agent_rules: dict[str, AgentRules], group: str) -> str:
+    """State of a robots.txt usage group such as ``__usage_ai-training``: "" when absent, else
+    "disallow" (whole site refused), "partial" (some paths refused) or "allow".
+
+    The group is looked up by its own name only: the ``*`` group is deliberately not a fallback, because a missing
+    usage group means the default (allow), not "same as everyone else".
+    """
+    if not any(agent.lower() == group.lower() for agent in agent_rules):
+        return ""
+    status = classify_bot(group, "", {a: r for a, r in agent_rules.items() if a != "*"}).status
+    if status == "blocked":
+        return "disallow"
+    rules = next(r for a, r in agent_rules.items() if a.lower() == group.lower())
+    # A bare "/" that classify_bot did not report as blocked was overridden by "Allow: /" (RFC 9309 tie-break):
+    # it is not a partial refusal. Any other Disallow path is.
+    if status == "partial" or any(d and d != "/" for d in rules.disallow):
+        return "partial"
+    return "allow"

@@ -45,6 +45,18 @@ class TestWebMcpReadiness:
         result = audit_webmcp_readiness(soup, html, SchemaResult())
         assert result.has_register_tool is True
 
+    def test_register_tool_on_tool_manager_detected(self):
+        """The current spec draft exposes registerTool() on window.toolManager (no modelContext string)."""
+        html = '<html><body><script>window.toolManager.registerTool({name:"search"})</script></body></html>'
+        soup = BeautifulSoup(html, "html.parser")
+        assert audit_webmcp_readiness(soup, html, SchemaResult()).has_register_tool is True
+
+    def test_register_tool_alone_is_not_enough(self):
+        """A bare registerTool word without a WebMCP object name is not a registration."""
+        html = "<html><body><p>registerTool is mentioned here.</p></body></html>"
+        soup = BeautifulSoup(html, "html.parser")
+        assert audit_webmcp_readiness(soup, html, SchemaResult()).has_register_tool is False
+
     def test_toolname_attributes_detected(self):
         """Attributi toolname/tooldescription → detected."""
         html = '<html><body><form toolname="search" tooldescription="Search the site"><input name="q"></form></body></html>'

@@ -993,6 +993,20 @@ def _extra_checks(result: AuditResult) -> Text | None:
     if result.content_decay.checked:
         risk = result.content_decay.decay_risk
         items.append(("Decay", risk.upper(), ok if risk == "low" else warn))
+    prefs = result.google_ai.ai_preferences
+    if prefs.legacy_directives:
+        items.append(("Cache", "/".join(prefs.legacy_directives), warn))
+    for label, value in (("AI-training", prefs.ai_training), ("AI-grounding", prefs.ai_grounding)):
+        if value:
+            items.append((label, value, ok if value == "allow" else warn))
+    if prefs.robots_txt_ai_training:
+        items.append(
+            (
+                "Training (robots.txt)",
+                prefs.robots_txt_ai_training,
+                ok if prefs.robots_txt_ai_training == "allow" else warn,
+            )
+        )
     if not items:
         return None
     line = Text()
