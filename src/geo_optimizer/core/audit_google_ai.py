@@ -14,14 +14,28 @@ from urllib.parse import urlsplit
 from bs4.element import PreformattedString
 
 from geo_optimizer.models.config import (
+    AI_PREFERENCE_GROUNDING,
+    AI_PREFERENCE_HEADER_BOTS,
+    AI_PREFERENCE_META_NAMES,
+    AI_PREFERENCE_TRAINING,
+    AI_PREFERENCE_VALUES,
+    AI_PREFERENCES_LEGACY_NOTE,
+    AI_PREFERENCES_RESTRICT_NOTE,
+    AI_PREFERENCES_ROBOTS_NOTE,
+    AI_TRAINING_ROBOTS_GROUP,
+    BING_AI_PREFERENCES_SOURCE,
+    BING_LEGACY_CONTROLS_STOP_DATE,
     DATA_NOSNIPPET_FAIL_RATIO,
     DATA_NOSNIPPET_WARN_RATIO,
     GOOGLE_AI_POINTS,
     GOOGLE_AI_SNIPPET_MIN,
     GOOGLE_DOC_URLS,
+    LEGACY_CACHE_DIRECTIVES,
+    LEGACY_CACHE_HEADER_BOTS,
+    LEGACY_CACHE_META_NAMES,
     ORGANIZATION_TYPES,
 )
-from geo_optimizer.models.results import GoogleAiReadinessResult, ReadinessCheck
+from geo_optimizer.models.results import AiPreferencesAdvisory, GoogleAiReadinessResult, ReadinessCheck
 
 _HEADER_UA_PREFIX_RE = re.compile(r"^\s*([a-z0-9_-]+)\s*:\s*(.*)$", re.IGNORECASE)
 _KNOWN_DIRECTIVES = (
@@ -31,6 +45,7 @@ _KNOWN_DIRECTIVES = (
     "max-snippet",
     "max-image-preview",
     "noarchive",
+    "nocache",
     "notranslate",
     "noimageindex",
     "unavailable_after",
@@ -69,6 +84,121 @@ def parse_robots_directives(soup, headers: dict[str, str]) -> set[str]:
     if "none" in out:
         out |= {"noindex", "nofollow"}
     return out
+
+
+_AI_PREFERENCE_RE = re.compile(r"^(ai-training|ai-grounding):([a-z]+)$")
+_UA_TOKEN_RE = re.compile(r"^\s*([a-z][a-z0-9_-]*)\s*:\s*(.*)$", re.IGNORECASE)
+# Words that look like a "ua:" prefix but are directives or preference names
+_NOT_A_USER_AGENT = (*_KNOWN_DIRECTIVES, "ai-training", "ai-grounding")
+
+
+def _tokens_by_agent(raw: str) -> list[tuple[str | None, str]]:
+    """X-Robots-Tag value -> (user agent or None, normalised token) pairs.
+
+    A ``ua:`` prefix applies to every following comma-separated token until the next prefix, so
+    ``bingbot: ai-training:disallow, ai-grounding:disallowextended`` gives both tokens to bingbot.
+    """
+    pairs: list[tuple[str | None, str]] = []
+    agent: str | None = None
+    for part in raw.split(","):
+        m = _UA_TOKEN_RE.match(part)
+        if m and m.group(1).lower() not in _NOT_A_USER_AGENT:
+            agent, part = m.group(1).lower(), m.group(2)
+        token = part.strip().lower().replace(" ", "")
+        if token:
+            pairs.append((agent, token))
+    return pairs
+
+
+def detect_ai_preferences(soup, headers: dict[str, str], robots=None) -> AiPreferencesAdvisory:
+    """Advisory on Bing AI controls. Never scored.
+
+    Reports (1) legacy ``noarchive``/``nocache`` in meta robots/googlebot/bingbot or X-Robots-Tag, (2) page-level
+    ``ai-training:*`` / ``ai-grounding:*`` in meta robots/bingbot or X-Robots-Tag, (3) the robots.txt group
+    ``__usage_ai-training`` (read by the robots audit). Case and spaces are normalised. HTML comments are not
+    parsed as tags, so a directive inside a comment does not count; a header addressed to another bot is ignored.
+    """
+    legacy: set[str] = set()
+    prefs: dict[str, str] = {}
+    sources: dict[str, list[str]] = {}
+
+    def _source(item: str, label: str) -> None:
+        if label not in sources.setdefault(item, []):
+            sources[item].append(label)
+
+    def _take(token: str, label: str, *, legacy_ok: bool, prefs_ok: bool) -> None:
+        if legacy_ok and token in LEGACY_CACHE_DIRECTIVES:
+            legacy.add(token)
+            _source("legacy", label)
+            return
+        m = _AI_PREFERENCE_RE.match(token) if prefs_ok else None
+        if not m or m.group(2) not in AI_PREFERENCE_VALUES[m.group(1)]:
+            return
+        key, value = m.groups()
+        order = AI_PREFERENCE_VALUES[key]
+        if not prefs.get(key) or order.index(value) > order.index(prefs[key]):
+            prefs[key] = value  # several sources: the most restrictive value is the one reported
+        _source(key, label)
+
+    meta_names = set(LEGACY_CACHE_META_NAMES) | set(AI_PREFERENCE_META_NAMES)
+    for tag in soup.find_all("meta", attrs={"name": re.compile("^(" + "|".join(sorted(meta_names)) + ")$", re.I)}):
+        name = str(tag.get("name")).lower()
+        for part in str(tag.get("content", "")).split(","):
+            token = part.strip().lower().replace(" ", "")
+            _take(
+                token,
+                f"meta {name}",
+                legacy_ok=name in LEGACY_CACHE_META_NAMES,
+                prefs_ok=name in AI_PREFERENCE_META_NAMES,
+            )
+    raw = next((str(v) for k, v in (headers or {}).items() if k.lower() == "x-robots-tag"), "")
+    for agent, token in _tokens_by_agent(raw):
+        label = "X-Robots-Tag" if agent is None else f"X-Robots-Tag ({agent})"
+        _take(
+            token,
+            label,
+            legacy_ok=agent is None or agent in LEGACY_CACHE_HEADER_BOTS,
+            prefs_ok=agent is None or agent in AI_PREFERENCE_HEADER_BOTS,
+        )
+
+    group = getattr(robots, "ai_training_group", "")
+    group = group if isinstance(group, str) else ""
+    if group:
+        _source("robots.txt", f"robots.txt {AI_TRAINING_ROBOTS_GROUP}")
+
+    notes: list[str] = []
+    if legacy:
+        notes.append(
+            AI_PREFERENCES_LEGACY_NOTE.format(
+                directives="/".join(sorted(legacy)),
+                sources=", ".join(sources["legacy"]),
+                stop_date=BING_LEGACY_CONTROLS_STOP_DATE,
+                source=BING_AI_PREFERENCES_SOURCE,
+            )
+        )
+    for key in (AI_PREFERENCE_TRAINING, AI_PREFERENCE_GROUNDING):
+        if prefs.get(key, "allow") != "allow":
+            notes.append(
+                AI_PREFERENCES_RESTRICT_NOTE.format(
+                    preference=key, value=prefs[key], sources=", ".join(sources[key]), source=BING_AI_PREFERENCES_SOURCE
+                )
+            )
+    if group in ("disallow", "partial"):
+        notes.append(
+            AI_PREFERENCES_ROBOTS_NOTE.format(
+                group=AI_TRAINING_ROBOTS_GROUP,
+                state="disallows the whole site" if group == "disallow" else "disallows some paths",
+                source=BING_AI_PREFERENCES_SOURCE,
+            )
+        )
+    return AiPreferencesAdvisory(
+        legacy_directives=sorted(legacy),
+        ai_training=prefs.get(AI_PREFERENCE_TRAINING, ""),
+        ai_grounding=prefs.get(AI_PREFERENCE_GROUNDING, ""),
+        robots_txt_ai_training=group,
+        sources=sources,
+        notes=notes,
+    )
 
 
 def check_index(http_status: int, directives: set[str], robots) -> ReadinessCheck:
@@ -279,4 +409,5 @@ def run_google_ai_checks(
         max_points=sum(c.max_points for c in checks),
         final_url=final_url,
         checks=checks,
+        ai_preferences=detect_ai_preferences(soup, headers or {}, robots),
     )

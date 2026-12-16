@@ -828,6 +828,44 @@ GOOGLE_AI_SNIPPET_MIN = 50  # max-snippet sotto questa soglia = estratto inutili
 DATA_NOSNIPPET_FAIL_RATIO = 0.5
 DATA_NOSNIPPET_WARN_RATIO = 0.1
 
+# Bing AI preferences advisory. Informational only: never scored, never a ReadinessCheck.
+# Source: Bing Webmaster blog, 2026-10-30, and the official "New AI Preferences" FAQ. Microsoft introduces page-level
+# `ai-training` / `ai-grounding` preferences (meta Bingbot or X-Robots-Tag "Bingbot: ...") and a robots.txt group
+# for training, and replaces NoArchive/NoCache for those two uses. Allow is the default. There is no sitewide
+# grounding rule in robots.txt. Dates below are the published ones; the wording of the notes claims nothing more.
+BING_AI_PREFERENCES_SOURCE = "Bing Webmaster blog 2026-10-30"
+BING_AI_PREFERENCES_TRANSITION_OPENS = "2026-12-15"  # transition opens in Bing Webmaster Tools
+BING_AI_PREFERENCES_HONORED_FROM = "2027-02-01"  # Microsoft honours the new preferences from this date
+BING_LEGACY_CONTROLS_STOP_DATE = "2027-03-01"  # NoArchive/NoCache no longer read for training/grounding after this
+
+LEGACY_CACHE_DIRECTIVES = ("noarchive", "nocache")  # legacy Bing controls
+LEGACY_CACHE_META_NAMES = ("robots", "bingbot")  # meta name= values Bing reads for them (the generic name or "bingbot")
+LEGACY_CACHE_HEADER_BOTS = ("bingbot",)  # "ua: directive" X-Robots-Tag prefixes read for them
+
+AI_PREFERENCE_TRAINING = "ai-training"
+AI_PREFERENCE_GROUNDING = "ai-grounding"
+# Accepted values, least to most restrictive. Anything else is ignored rather than guessed.
+AI_PREFERENCE_VALUES = {
+    AI_PREFERENCE_TRAINING: ("allow", "disallow"),
+    AI_PREFERENCE_GROUNDING: ("allow", "disallow", "disallowextended"),
+}
+AI_PREFERENCE_META_NAMES = ("robots", "bingbot")  # meta name= values read for ai-training / ai-grounding
+AI_PREFERENCE_HEADER_BOTS = ("bingbot",)  # "ua: directive" X-Robots-Tag prefixes read for them
+AI_TRAINING_ROBOTS_GROUP = "__usage_ai-training"  # robots.txt pseudo user-agent: Disallow/Allow for training only
+
+AI_PREFERENCES_LEGACY_NOTE = (
+    "{directives} detected ({sources}): legacy Bing controls, to be replaced by ai-training/ai-grounding; "
+    "Microsoft stops reading them after {stop_date} (source: {source}). Confirm this is intended."
+)
+AI_PREFERENCES_RESTRICT_NOTE = (
+    "{preference}:{value} detected ({sources}): disallow reduces this page's visibility in Bing AI experiences; "
+    "neither choice guarantees inclusion (source: {source})."
+)
+AI_PREFERENCES_ROBOTS_NOTE = (
+    "robots.txt group {group} {state}: disallow reduces visibility in Bing AI experiences for training; "
+    "neither choice guarantees inclusion (source: {source})."
+)
+
 # Schema richness thresholds — graduated scoring (#394)
 SCHEMA_RICHNESS_HIGH = 5  # avg >= 5 attrs → full points (3pt)
 SCHEMA_RICHNESS_MED = 4  # avg >= 4 attrs → 2pt

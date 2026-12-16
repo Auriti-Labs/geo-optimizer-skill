@@ -49,6 +49,9 @@ class RobotsResult:
     # needs it: a 4xx means "no robots.txt" (crawlers may fetch everything, RFC 9309), a 5xx, a 429
     # or no response means the rules could not be read (crawlers assume a full block).
     status_code: int = 0
+    # robots.txt group "__usage_ai-training": "" when absent (allow is the default), else "allow", "partial" or
+    # "disallow". Informational only: not part of any score.
+    ai_training_group: str = ""
 
 
 # ─── llms.txt ────────────────────────────────────────────────────────────────
@@ -1078,6 +1081,22 @@ class ReadinessCheck:
 
 
 @dataclass
+class AiPreferencesAdvisory:
+    """Bing AI preferences and legacy noarchive/nocache. Informational only: never scored, not a ReadinessCheck."""
+
+    legacy_directives: list[str] = field(default_factory=list)  # subset of ["noarchive", "nocache"], sorted
+    ai_training: str = ""  # most restrictive page-level value found: "", "allow" or "disallow"
+    ai_grounding: str = ""  # "", "allow", "disallow" or "disallowextended"
+    robots_txt_ai_training: str = ""  # robots.txt group __usage_ai-training: "", "allow", "partial" or "disallow"
+    sources: dict[str, list[str]] = field(default_factory=dict)  # item -> where it was read, e.g. "meta bingbot"
+    notes: list[str] = field(default_factory=list)  # neutral, human-readable; empty when there is nothing to say
+
+    @property
+    def detected(self) -> bool:
+        return bool(self.legacy_directives or self.ai_training or self.ai_grounding or self.robots_txt_ai_training)
+
+
+@dataclass
 class GoogleAiReadinessResult:
     """Conformità ai requisiti Google per AI Overviews / AI Mode (rubric v2)."""
 
@@ -1087,6 +1106,7 @@ class GoogleAiReadinessResult:
     final_url: str = ""
     redirect_hops: int = 0  # redirects followed before the audited page; advisory only, never scored
     checks: list[ReadinessCheck] = field(default_factory=list)
+    ai_preferences: AiPreferencesAdvisory = field(default_factory=AiPreferencesAdvisory)  # advisory only, never scored
 
 
 # ─── Full audit ──────────────────────────────────────────────────────────────

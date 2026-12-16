@@ -616,6 +616,16 @@ def format_audit_text(result: AuditResult) -> str:
         for check in result.google_ai.checks:
             icon = status_icons.get(check.status, "?")
             lines.append(f"  {icon} {check.id}: {check.evidence} ({check.points}/{check.max_points})")
+        prefs = result.google_ai.ai_preferences
+        if prefs.detected:
+            state = [f"legacy: {'/'.join(prefs.legacy_directives)}"] if prefs.legacy_directives else []
+            state += [
+                f"{k}: {v}" for k, v in (("ai-training", prefs.ai_training), ("ai-grounding", prefs.ai_grounding)) if v
+            ]
+            if prefs.robots_txt_ai_training:
+                state.append(f"robots.txt __usage_ai-training: {prefs.robots_txt_ai_training}")
+            lines.append(f"  ℹ Bing AI preferences (advisory, not scored): {'; '.join(state)}")
+            lines.extend(f"    - {note}" for note in prefs.notes)
 
     # Score
     lines.append("")

@@ -170,6 +170,7 @@ def build_categorized_recommendations(
         for check in google_ai.checks:
             if check.status in ("fail", "warn") and check.max_points:
                 _h_google_ai.append(f"[{check.id}] {check.evidence} — {check.source_url}")
+        _h_google_ai.extend(google_ai.ai_preferences.notes)  # advisory notes: never scored
         if google_ai.redirect_hops >= REDIRECT_CHAIN_WARN_HOPS:
             _h_google_ai.append(
                 f"The audited URL redirects {google_ai.redirect_hops} times before the page loads: link to the "

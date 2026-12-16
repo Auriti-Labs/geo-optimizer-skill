@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from urllib.parse import urljoin
 
-from geo_optimizer.models.config import AI_BOTS, CITATION_BOTS
+from geo_optimizer.models.config import AI_BOTS, AI_TRAINING_ROBOTS_GROUP, CITATION_BOTS
 from geo_optimizer.models.results import RobotsResult
 from geo_optimizer.utils.http import fetch_url
-from geo_optimizer.utils.robots_parser import classify_bot, parse_robots_txt
+from geo_optimizer.utils.robots_parser import classify_bot, parse_robots_txt, usage_group_state
 
 
 def audit_robots_txt(base_url: str, bots: dict | None = None) -> RobotsResult:
@@ -79,6 +79,7 @@ def audit_robots_txt(base_url: str, bots: dict | None = None) -> RobotsResult:
     if "*" in agent_rules and agent_rules["*"].crawl_delay is not None:
         result.crawl_delay = agent_rules["*"].crawl_delay
     result.sitemaps = _sitemaps(content)
+    result.ai_training_group = usage_group_state(agent_rules, AI_TRAINING_ROBOTS_GROUP)
 
     return result
 
@@ -135,6 +136,7 @@ def _audit_robots_from_response(
     if "*" in agent_rules and agent_rules["*"].crawl_delay is not None:
         result.crawl_delay = agent_rules["*"].crawl_delay
     result.sitemaps = _sitemaps(content)
+    result.ai_training_group = usage_group_state(agent_rules, AI_TRAINING_ROBOTS_GROUP)
 
     return result
 
