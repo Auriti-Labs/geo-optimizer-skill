@@ -976,3 +976,130 @@ def test_body_limit_stops_reading_at_the_limit():
 
     assert sent[0]["status"] == 413
     assert pulled <= _MAX_BODY_BYTES // len(chunk) + 1
+
+
+# ─── Test: TrustedHostMiddleware / Host-header injection (fix #808) ──────────
+
+
+def test_unconfigured_allowed_hosts_keeps_default_behavior(tmp_path, monkeypatch):
+    """Without ALLOWED_HOSTS or GEO_BASE_URL, TrustedHostMiddleware is not installed (#808)."""
+    import importlib
+
+    import geo_optimizer.web.app as web_app_module
+
+    monkeypatch.delenv("ALLOWED_HOSTS", raising=False)
+    monkeypatch.delenv("GEO_BASE_URL", raising=False)
+    monkeypatch.setenv("GEO_STATIC_DIR", str(tmp_path / "nonexistent"))
+    reloaded = importlib.reload(web_app_module)
+    try:
+        test_client = TestClient(reloaded.app, raise_server_exceptions=False)
+        response = test_client.get("/health/", headers={"Host": "custom.selfhosted.example"}, follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == "http://custom.selfhosted.example/health"
+    finally:
+        monkeypatch.delenv("GEO_STATIC_DIR", raising=False)
+        importlib.reload(web_app_module)
+
+
+@pytest.mark.parametrize("path", ["/api/audit/", "/docs/", "/health/"])
+def test_untrusted_host_rejected_when_allowed_hosts_configured(tmp_path, monkeypatch, path):
+    """When ALLOWED_HOSTS is set, untrusted Host headers are rejected with 400 before 307 redirect (#808)."""
+    import importlib
+
+    import geo_optimizer.web.app as web_app_module
+
+    monkeypatch.setenv("ALLOWED_HOSTS", "localhost,127.0.0.1,geoready.dev")
+    monkeypatch.setenv("GEO_STATIC_DIR", str(tmp_path / "nonexistent"))
+    reloaded = importlib.reload(web_app_module)
+    try:
+        test_client = TestClient(reloaded.app, raise_server_exceptions=False)
+        response = test_client.get(path, headers={"Host": "evil.attacker.example"}, follow_redirects=False)
+        assert response.status_code == 400
+        assert "location" not in response.headers
+    finally:
+        monkeypatch.delenv("ALLOWED_HOSTS", raising=False)
+        monkeypatch.delenv("GEO_STATIC_DIR", raising=False)
+        importlib.reload(web_app_module)
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1:8000", "localhost:8000", "geoready.dev", "app.geoready.dev"])
+def test_trusted_hosts_allowed_on_trailing_slash_redirects(tmp_path, monkeypatch, host):
+    """Configured ALLOWED_HOSTS hostnames are accepted and redirect normally (#808)."""
+    import importlib
+
+    import geo_optimizer.web.app as web_app_module
+
+    monkeypatch.setenv("ALLOWED_HOSTS", "localhost,127.0.0.1,geoready.dev,*.geoready.dev")
+    monkeypatch.setenv("GEO_STATIC_DIR", str(tmp_path / "nonexistent"))
+    reloaded = importlib.reload(web_app_module)
+    try:
+        test_client = TestClient(reloaded.app, raise_server_exceptions=False)
+        response = test_client.get("/health/", headers={"Host": host}, follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == f"http://{host}/health"
+    finally:
+        monkeypatch.delenv("ALLOWED_HOSTS", raising=False)
+        monkeypatch.delenv("GEO_STATIC_DIR", raising=False)
+        importlib.reload(web_app_module)
+
+
+def test_untrusted_host_rejected_on_static_dir_redirect(tmp_path, monkeypatch):
+    """StaticFiles + PermanentRedirectMiddleware must not emit 301 Location to an untrusted Host (#808)."""
+    import importlib
+
+    import geo_optimizer.web.app as web_app_module
+
+    sub_dir = tmp_path / "sub"
+    sub_dir.mkdir()
+    (sub_dir / "index.html").write_text("<h1>Sub</h1>", encoding="utf-8")
+
+    monkeypatch.setenv("ALLOWED_HOSTS", "127.0.0.1")
+    monkeypatch.setenv("GEO_STATIC_DIR", str(tmp_path))
+    reloaded = importlib.reload(web_app_module)
+    try:
+        test_client = TestClient(reloaded.app, raise_server_exceptions=False)
+
+        evil_res = test_client.get("/sub", headers={"Host": "evil.example"}, follow_redirects=False)
+        assert evil_res.status_code == 400
+        assert "location" not in evil_res.headers
+
+        ok_res = test_client.get("/sub", headers={"Host": "127.0.0.1:8000"}, follow_redirects=False)
+        assert ok_res.status_code == 301
+        assert ok_res.headers["location"] == "http://127.0.0.1:8000/sub/"
+    finally:
+        monkeypatch.delenv("ALLOWED_HOSTS", raising=False)
+        monkeypatch.delenv("GEO_STATIC_DIR", raising=False)
+        importlib.reload(web_app_module)
+
+
+def test_geo_base_url_overrides_redirect_location_origin(tmp_path, monkeypatch):
+    """When GEO_BASE_URL is set, same-origin redirect Location uses it and enables TrustedHostMiddleware (#808)."""
+    import importlib
+
+    import geo_optimizer.web.app as web_app_module
+
+    sub_dir = tmp_path / "sub"
+    sub_dir.mkdir()
+    (sub_dir / "index.html").write_text("<h1>Sub</h1>", encoding="utf-8")
+
+    monkeypatch.setenv("ALLOWED_HOSTS", "127.0.0.1")
+    monkeypatch.setenv("GEO_BASE_URL", "https://geoready.dev")
+    monkeypatch.setenv("GEO_STATIC_DIR", str(tmp_path))
+    reloaded = importlib.reload(web_app_module)
+    try:
+        static_client = TestClient(reloaded.app, raise_server_exceptions=False)
+        static_res = static_client.get("/sub", headers={"Host": "127.0.0.1:8000"}, follow_redirects=False)
+        assert static_res.status_code == 301
+        assert static_res.headers["location"] == "https://geoready.dev/sub/"
+
+        monkeypatch.setenv("GEO_STATIC_DIR", str(tmp_path / "nonexistent"))
+        reloaded = importlib.reload(web_app_module)
+        api_client = TestClient(reloaded.app, raise_server_exceptions=False)
+        api_res = api_client.get("/api/audit/", headers={"Host": "127.0.0.1:8000"}, follow_redirects=False)
+        assert api_res.status_code == 307
+        assert api_res.headers["location"] == "https://geoready.dev/api/audit"
+    finally:
+        monkeypatch.delenv("ALLOWED_HOSTS", raising=False)
+        monkeypatch.delenv("GEO_STATIC_DIR", raising=False)
+        monkeypatch.delenv("GEO_BASE_URL", raising=False)
+        importlib.reload(web_app_module)
