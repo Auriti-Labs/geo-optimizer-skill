@@ -189,6 +189,24 @@ class TestQueryDataforseo:
         assert captured["auth"] == ("user", "secret")
         assert body["keyword"] == "best crm" and body["load_async_ai_overview"] is True
 
+    def test_only_google_search_links_are_dropped_from_sources(self, monkeypatch):
+        refs = [
+            {"url": "https://www.google.com/search?q=x"},
+            {"url": "https://google.co.uk/search?q=x"},
+            {"url": "https://www.google.com.au/search?q=x"},
+            {"url": "https://developers.google.com/search/docs"},
+            {"url": "https://support.google.com/webmasters/answer/1"},
+            {"url": "https://notgoogle.com/page"},
+        ]
+        items = [{"type": "ai_overview", "markdown": "A.", "references": refs}]
+        monkeypatch.setattr("requests.post", _dfs_post(_dfs_task(items)))
+        res = serp_provider.query_dataforseo("q", api_key="u:p")
+        assert res.ai_overview_sources == [
+            "https://developers.google.com/search/docs",
+            "https://support.google.com/webmasters/answer/1",
+            "https://notgoogle.com/page",
+        ]
+
     def test_text_is_joined_when_there_is_no_markdown(self, monkeypatch):
         items = [
             {"type": "ai_overview", "items": [{"text": "One."}, {"text": "Two.", "links": [{"url": "https://a.com"}]}]}

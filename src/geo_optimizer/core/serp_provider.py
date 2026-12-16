@@ -168,9 +168,13 @@ _DATAFORSEO_NO_RESULTS = 40102  # a valid answer: the query has no results
 _TEXT_FRAGMENT = re.compile(r"#:~:text=.*$")
 
 
+# Only Google Search itself (google.com, www.google.co.uk, google.com.au...) is not a source: other Google
+# hosts such as developers.google.com or support.google.com are real publishers and stay in the list.
+_GOOGLE_SEARCH_HOST = re.compile(r"^(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}$")
+
+
 def _is_google_url(url: str) -> bool:
-    host = (urlparse(url).hostname or "").lower()
-    return host == "google.com" or host.endswith(".google.com")
+    return bool(_GOOGLE_SEARCH_HOST.match((urlparse(url).hostname or "").lower()))
 
 
 def _collect_dataforseo(node, urls: list[str], texts: list[str], *, in_sources: bool = False) -> None:
