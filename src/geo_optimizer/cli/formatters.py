@@ -39,7 +39,7 @@ from geo_optimizer.cli.scoring_helpers import (
     signals_score as _signals_score,
 )
 from geo_optimizer.core.scoring import robots_unavailable
-from geo_optimizer.models.config import JSON_SCHEMA_VERSION, SCORE_BANDS
+from geo_optimizer.models.config import AI_TRAINING_ROBOTS_GROUP, JSON_SCHEMA_VERSION, SCORE_BANDS
 from geo_optimizer.models.results import (
     AnswerSnapshot,
     AnswerSnapshotArchive,
@@ -623,7 +623,7 @@ def format_audit_text(result: AuditResult) -> str:
                 f"{k}: {v}" for k, v in (("ai-training", prefs.ai_training), ("ai-grounding", prefs.ai_grounding)) if v
             ]
             if prefs.robots_txt_ai_training:
-                state.append(f"robots.txt __usage_ai-training: {prefs.robots_txt_ai_training}")
+                state.append(f"robots.txt {AI_TRAINING_ROBOTS_GROUP}: {prefs.robots_txt_ai_training}")
             lines.append(f"  ℹ Bing AI preferences (advisory, not scored): {'; '.join(state)}")
             # The notes are in the recommendations (low priority): not repeated here
 

@@ -848,10 +848,8 @@ DATA_NOSNIPPET_WARN_RATIO = 0.1
 # Source: Bing Webmaster blog, 2026-10-30, and the official "New AI Preferences" FAQ. Microsoft introduces page-level
 # `ai-training` / `ai-grounding` preferences (meta Bingbot or X-Robots-Tag "Bingbot: ...") and a robots.txt group
 # for training, and replaces NoArchive/NoCache for those two uses. Allow is the default. There is no sitewide
-# grounding rule in robots.txt. Dates below are the published ones; the wording of the notes claims nothing more.
+# grounding rule in robots.txt. The stop date below is the published one; the wording of the notes claims nothing more.
 BING_AI_PREFERENCES_SOURCE = "Bing Webmaster blog 2026-10-30"
-BING_AI_PREFERENCES_TRANSITION_OPENS = "2026-12-15"  # transition opens in Bing Webmaster Tools
-BING_AI_PREFERENCES_HONORED_FROM = "2027-02-01"  # Microsoft honours the new preferences from this date
 BING_LEGACY_CONTROLS_STOP_DATE = "2027-03-01"  # NoArchive/NoCache no longer read for training/grounding after this
 
 LEGACY_CACHE_DIRECTIVES = ("noarchive", "nocache")  # legacy Bing controls
