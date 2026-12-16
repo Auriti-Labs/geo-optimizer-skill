@@ -976,3 +976,53 @@ def test_body_limit_stops_reading_at_the_limit():
 
     assert sent[0]["status"] == 413
     assert pulled <= _MAX_BODY_BYTES // len(chunk) + 1
+
+
+# ─── Test: Issue #807 — Capability ID + per-client cache scoping ────────────
+
+
+def test_report_id_non_deterministico_e_isolato_per_client(client):
+    """report_url uses a non-deterministic capability ID, is readable without Bearer auth, and cache is scoped per client (#807)."""
+    import hashlib
+    import geo_optimizer.web.app as app_module
+
+    original_token = app_module._API_TOKEN
+    app_module._API_TOKEN = "client-token-alpha"
+    mock_result = _make_mock_audit_result()
+
+    try:
+        with (
+            patch("geo_optimizer.utils.validators.validate_public_url", return_value=(True, "")),
+            patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result),
+        ):
+            res = client.get(
+                "/api/audit",
+                params={"url": "https://example.com"},
+                headers={"Authorization": "Bearer client-token-alpha"},
+            )
+            assert res.status_code == 200
+            report_url = res.json()["report_url"]
+
+            # Report ID must NOT be the deterministic sha256(url)[:32]
+            deterministic_id = hashlib.sha256(b"https://example.com").hexdigest()[:32]
+            assert report_url != f"/report/{deterministic_id}"
+
+            # Deterministic guess must return 404
+            res_guess = client.get(f"/report/{deterministic_id}")
+            assert res_guess.status_code == 404
+
+            # Capability ID is readable directly in browser without Authorization header
+            res_cap = client.get(report_url)
+            assert res_cap.status_code == 200
+
+            # A different client gets its own distinct report_url for the same URL
+            app_module._API_TOKEN = "client-token-beta"
+            res_other = client.get(
+                "/api/audit",
+                params={"url": "https://example.com"},
+                headers={"Authorization": "Bearer client-token-beta"},
+            )
+            assert res_other.status_code == 200
+            assert res_other.json()["report_url"] != report_url
+    finally:
+        app_module._API_TOKEN = original_token

@@ -382,35 +382,59 @@ async def _check_rate_limit(client_ip: str) -> bool:
 
 
 # In-memory cache for audit results (TTL 1 hour, max 500 entries)
+# Keyed by unguessable per-audit report_id; _url_to_report_id maps scoped URL key -> report_id
 _audit_cache: dict = {}
+_url_to_report_id: dict[str, str] = {}
 _CACHE_TTL = 3600
 _MAX_CACHE_SIZE = 500
 
 
-def _cache_key(url: str) -> str:
-    """Generate cache key from URL.
+def _get_client_scope(request: Request | None) -> str:
+    """Derive a per-client cache namespace from the request's auth context."""
+    if request is not None and _API_TOKEN is not None:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[len("Bearer ") :]
+            token_digest = hashlib.sha256(token.encode()).hexdigest()[:16]
+            return f"bearer:{token_digest}"
+    return "public"
 
-    Fix #103: uses the first 32 hex characters (128 bits) instead of 16 (64 bits)
-    to drastically reduce collision risk.
-    """
+
+def _cache_key(url: str) -> str:
+    """Generate deterministic URL digest (used for ETags and scoped cache keys)."""
     return hashlib.sha256(url.lower().strip().encode()).hexdigest()[:32]
 
 
-async def _get_cached(url: str) -> dict | None:
-    """Retrieve result from cache if valid.
+def _scoped_cache_key(url: str, client_scope: str = "public") -> str:
+    """Generate a client-namespaced cache key for URL lookups."""
+    return hashlib.sha256(f"{client_scope}:{url.lower().strip()}".encode()).hexdigest()[:32]
+
+
+async def _get_cached_with_id(url: str, client_scope: str = "public") -> tuple[dict | None, str | None]:
+    """Retrieve cached result and its report_id if valid.
 
     Fix race condition: uses asyncio.Lock to protect the atomic
     read/remove on _audit_cache (fix #209).
     """
     async with _get_lock("audit_cache"):
-        key = _cache_key(url)
-        entry = _audit_cache.get(key)
+        scoped_key = _scoped_cache_key(url, client_scope)
+        report_id = _url_to_report_id.get(scoped_key)
+        if not report_id:
+            return None, None
+        entry = _audit_cache.get(report_id)
         if entry and (time.time() - entry["cached_at"]) < _CACHE_TTL:
-            return entry["data"]
-        # Remove expired entry
+            return entry["data"], report_id
+        # Remove expired or stale mapping
+        _url_to_report_id.pop(scoped_key, None)
         if entry:
-            _audit_cache.pop(key, None)
-        return None
+            _audit_cache.pop(report_id, None)
+        return None, None
+
+
+async def _get_cached(url: str, client_scope: str = "public") -> dict | None:
+    """Retrieve result from cache if valid."""
+    data, _ = await _get_cached_with_id(url, client_scope=client_scope)
+    return data
 
 
 def _evict_expired() -> None:
@@ -418,25 +442,41 @@ def _evict_expired() -> None:
     now = time.time()
     expired = [k for k, v in _audit_cache.items() if (now - v["cached_at"]) >= _CACHE_TTL]
     for k in expired:
-        _audit_cache.pop(k, None)
+        entry = _audit_cache.pop(k, None)
+        if entry and "cache_key" in entry:
+            _url_to_report_id.pop(entry["cache_key"], None)
 
 
-async def _set_cached(url: str, data: dict) -> str:
-    """Save result in cache with size limit. Returns the report ID.
+async def _set_cached(url: str, data: dict, client_scope: str = "public") -> str:
+    """Save result in cache with size limit. Returns an unguessable per-audit report ID.
 
     Fix race condition: uses asyncio.Lock to protect the
     check-size / evict / insert block on _audit_cache (fix #209).
     """
     async with _get_lock("audit_cache"):
-        key = _cache_key(url)
+        scoped_key = _scoped_cache_key(url, client_scope)
+        old_report_id = _url_to_report_id.pop(scoped_key, None)
+        if old_report_id:
+            _audit_cache.pop(old_report_id, None)
+
         # Avoid unbounded growth: evict expired entries, then remove oldest
         if len(_audit_cache) >= _MAX_CACHE_SIZE:
             _evict_expired()
         if len(_audit_cache) >= _MAX_CACHE_SIZE:
             oldest_key = min(_audit_cache, key=lambda k: _audit_cache[k]["cached_at"])
-            _audit_cache.pop(oldest_key, None)
-        _audit_cache[key] = {"data": data, "cached_at": time.time()}
-        return key
+            oldest_entry = _audit_cache.pop(oldest_key, None)
+            if oldest_entry and "cache_key" in oldest_entry:
+                _url_to_report_id.pop(oldest_entry["cache_key"], None)
+
+        report_id = secrets.token_hex(16)
+        _audit_cache[report_id] = {
+            "data": data,
+            "cached_at": time.time(),
+            "cache_key": scoped_key,
+            "client_scope": client_scope,
+        }
+        _url_to_report_id[scoped_key] = report_id
+        return report_id
 
 
 # @app.get("/", response_class=HTMLResponse)
@@ -845,7 +885,7 @@ async def audit_get(
     # Fix #95: use _get_client_ip to handle request.client None and trusted proxy
     if not await _check_rate_limit(_get_client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests. Try again soon.")
-    return await _run_audit(url)
+    return await _run_audit(url, client_scope=_get_client_scope(request))
 
 
 @app.post("/api/audit")
@@ -865,7 +905,7 @@ async def audit_post(request: Request, body: AuditRequest):
         )
     if not await _check_rate_limit(_get_client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests. Try again soon.")
-    return await _run_audit(body.url)
+    return await _run_audit(body.url, client_scope=_get_client_scope(request))
 
 
 # Limiti clamp per max_per_section: minimo 1, massimo 20 link per sezione
@@ -1186,8 +1226,7 @@ async def report_audit_page():
 async def report(report_id: str):
     """Temporary report valid for 1 hour, kept in memory. Restarting the server clears all reports."""
     # Validate that report_id is exactly 32 lowercase hex characters
-    # matching the output of _cache_key() — fix #210: isalnum() was
-    # too permissive (accepted uppercase and other invalid charsets)
+    # matching the output of secrets.token_hex(16) — fix #210
     if not _HEX_ID_RE.match(report_id):
         raise HTTPException(status_code=400, detail="Invalid report ID format")
 
@@ -1197,6 +1236,9 @@ async def report(report_id: str):
     async with _get_lock("audit_cache"):
         entry = _audit_cache.get(report_id)
         if entry and (time.time() - entry.get("cached_at", 0)) >= _CACHE_TTL:
+            _audit_cache.pop(report_id, None)
+            if "cache_key" in entry:
+                _url_to_report_id.pop(entry["cache_key"], None)
             entry = None
         if not entry:
             raise HTTPException(status_code=404, detail="Report not found or expired")
@@ -1256,7 +1298,8 @@ async def audit_pdf(
         ) from exc
 
     # Cache o audit
-    cached = await _get_cached(url)
+    client_scope = _get_client_scope(request)
+    cached = await _get_cached(url, client_scope=client_scope)
     if cached:
         result = _dict_to_audit_result(cached)
     else:
@@ -1268,7 +1311,7 @@ async def audit_pdf(
                 timeout=_AUDIT_TIMEOUT_S,
             )
             data = _audit_result_to_dict(audit_result)
-            await _set_cached(url, data)
+            await _set_cached(url, data, client_scope=client_scope)
             result = audit_result
         except asyncio.TimeoutError as exc:
             raise HTTPException(status_code=504, detail=_AUDIT_TIMEOUT_DETAIL) from exc
@@ -1325,7 +1368,8 @@ async def badge(
         raise HTTPException(status_code=400, detail=f"Unsafe URL: {reason}")
 
     # Check cache or run audit
-    cached = await _get_cached(url)
+    client_scope = _get_client_scope(request)
+    cached = await _get_cached(url, client_scope=client_scope)
     if cached:
         score = cached.get("score", 0)
         band = cached.get("band", "critical")
@@ -1340,7 +1384,7 @@ async def badge(
                 timeout=_AUDIT_TIMEOUT_S,
             )
             data = _audit_result_to_dict(result)
-            await _set_cached(url, data)
+            await _set_cached(url, data, client_scope=client_scope)
             score = data["score"]
             band = data["band"]
         except asyncio.TimeoutError:
@@ -1420,7 +1464,8 @@ async def badge_endpoint(
         )
 
     # Cache o audit
-    cached = await _get_cached(url)
+    client_scope = _get_client_scope(request)
+    cached = await _get_cached(url, client_scope=client_scope)
     if cached:
         score = cached.get("score", 0)
         band = cached.get("band", "critical")
@@ -1433,7 +1478,7 @@ async def badge_endpoint(
                 timeout=_AUDIT_TIMEOUT_S,
             )
             data = _audit_result_to_dict(result)
-            await _set_cached(url, data)
+            await _set_cached(url, data, client_scope=client_scope)
             score = data["score"]
             band = data["band"]
         except (asyncio.TimeoutError, Exception):
@@ -1484,7 +1529,7 @@ def _normalize_url(raw: str) -> tuple[str | None, str]:
     return url, ""
 
 
-async def _run_audit(url: str) -> JSONResponse:
+async def _run_audit(url: str, client_scope: str = "public") -> JSONResponse:
     """Common logic for running an audit."""
     from geo_optimizer.utils.validators import validate_public_url
 
@@ -1498,9 +1543,8 @@ async def _run_audit(url: str) -> JSONResponse:
         raise HTTPException(status_code=400, detail=f"Unsafe URL: {reason}")
 
     # Check cache
-    cached = await _get_cached(url)
-    if cached:
-        report_id = _cache_key(url)
+    cached, report_id = await _get_cached_with_id(url, client_scope=client_scope)
+    if cached and report_id:
         response_data = dict(cached)
         response_data["report_url"] = f"/report/{report_id}"
         history_summary = await asyncio.to_thread(_load_history_summary, url)
@@ -1559,7 +1603,7 @@ async def _run_audit(url: str) -> JSONResponse:
     await asyncio.to_thread(_increment_remote_stat, "audits")
 
     # Save to cache
-    report_id = await _set_cached(url, data)
+    report_id = await _set_cached(url, data, client_scope=client_scope)
     data["report_url"] = f"/report/{report_id}"
 
     return JSONResponse(content=data)

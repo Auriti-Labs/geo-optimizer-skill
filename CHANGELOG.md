@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Fixed
+- `geo-web` uses random 128-bit capability IDs for `/report/{report_id}` and scopes the URL audit cache per client (#807).
+
 ---
 
 ## [4.33.0] — 2026-12-16
