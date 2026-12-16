@@ -165,12 +165,13 @@ def build_categorized_recommendations(
     _l_schema: list[str] = []
     _l_webmcp: list[str] = []
     _l_multimodal: list[str] = []
+    _l_ai_prefs: list[str] = []  # Bing AI preferences advisory: informational, never a defect
 
     if google_ai is not None and google_ai.checked:
         for check in google_ai.checks:
             if check.status in ("fail", "warn") and check.max_points:
                 _h_google_ai.append(f"[{check.id}] {check.evidence} — {check.source_url}")
-        _h_google_ai.extend(google_ai.ai_preferences.notes)  # advisory notes: never scored
+        _l_ai_prefs.extend(google_ai.ai_preferences.notes)  # advisory notes: low priority, never scored
         if google_ai.redirect_hops >= REDIRECT_CHAIN_WARN_HOPS:
             _h_google_ai.append(
                 f"The audited URL redirects {google_ai.redirect_hops} times before the page loads: link to the "
@@ -461,6 +462,7 @@ def build_categorized_recommendations(
         ("schema", "schema", _l_schema),
         (None, other, _l_webmcp),
         (None, other, _l_multimodal),
+        (None, other, _l_ai_prefs),
     ]
 
     def _recoverable(category: str | None) -> int:

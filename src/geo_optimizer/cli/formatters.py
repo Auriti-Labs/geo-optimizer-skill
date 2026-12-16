@@ -625,7 +625,7 @@ def format_audit_text(result: AuditResult) -> str:
             if prefs.robots_txt_ai_training:
                 state.append(f"robots.txt __usage_ai-training: {prefs.robots_txt_ai_training}")
             lines.append(f"  ℹ Bing AI preferences (advisory, not scored): {'; '.join(state)}")
-            lines.extend(f"    - {note}" for note in prefs.notes)
+            # The notes are in the recommendations (low priority): not repeated here
 
     # Score
     lines.append("")

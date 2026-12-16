@@ -262,6 +262,8 @@ def test_recommendations_carry_the_notes_only_when_there_is_something_to_say():
     adv = detect_ai_preferences(soup(meta("robots", "noarchive") + meta("bingbot", "ai-training:disallow")), {})
     recs = _recs(adv)
     assert len(adv.notes) == 2 and all(note in recs for note in adv.notes)
+    # Informational: after every scored recommendation, never in the high-priority group
+    assert recs[-len(adv.notes) :] == adv.notes
     assert not any("Bing" in r for r in _recs(AiPreferencesAdvisory()))
     allow = detect_ai_preferences(soup(meta("bingbot", "ai-training:allow")), {})
     assert not any("ai-training" in r for r in _recs(allow))
@@ -303,11 +305,11 @@ def test_robots_result_json_gets_the_group_state_as_an_additive_field():
     assert asdict(RobotsResult())["ai_training_group"] == ""
 
 
-def test_text_formatter_shows_the_state_and_notes_only_when_detected():
+def test_text_formatter_shows_the_state_line_only_when_detected():
     adv = detect_ai_preferences(soup(meta("robots", "noarchive") + meta("bingbot", "ai-training:disallow")), {})
     text = format_audit_text(_audit_result(adv))
     assert "Bing AI preferences (advisory, not scored): legacy: noarchive; ai-training: disallow" in text
-    assert all(note in text for note in adv.notes)
+    assert not any(note in text for note in adv.notes)  # the notes live in the recommendations, not repeated
     assert "Bing AI preferences" not in format_audit_text(_audit_result(AiPreferencesAdvisory()))
 
 
