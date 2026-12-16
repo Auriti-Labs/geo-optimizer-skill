@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
+import pytest
 from bs4 import BeautifulSoup
 
 from geo_optimizer.cli.formatters import format_audit_json, format_audit_text
@@ -328,6 +329,8 @@ def test_rich_formatter_lists_the_signals_only_when_detected():
 def test_cache_roundtrip_keeps_the_advisory_and_the_robots_group_state():
     """A report rebuilt from the cached JSON must not lose the informational advisory (security review N1)."""
     from geo_optimizer.models.results import AiPreferencesAdvisory, AuditResult, GoogleAiReadinessResult, RobotsResult
+
+    pytest.importorskip("fastapi")
     from geo_optimizer.web.app import _audit_result_to_dict, _dict_to_audit_result
 
     result = AuditResult(url="https://example.com")
@@ -352,6 +355,8 @@ def test_cache_roundtrip_keeps_the_advisory_and_the_robots_group_state():
 
 def test_cache_rebuild_ignores_malformed_advisory_fields():
     from geo_optimizer.models.results import AuditResult
+
+    pytest.importorskip("fastapi")
     from geo_optimizer.web.app import _audit_result_to_dict, _dict_to_audit_result
 
     data = _audit_result_to_dict(AuditResult(url="https://example.com"))
