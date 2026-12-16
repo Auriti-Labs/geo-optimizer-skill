@@ -1719,6 +1719,12 @@ def _audit_result_to_dict(result) -> dict:
     return base
 
 
+def _cached_str(block, key: str) -> str:
+    """Read an optional string field from a cached sub-dict; anything else becomes an empty string."""
+    value = block.get(key, "") if isinstance(block, dict) else ""
+    return value if isinstance(value, str) else ""
+
+
 def _dict_to_audit_result(data: dict):
     """Reconstruct AuditResult from dictionary (for HTML report)."""
     from geo_optimizer.models.results import (
@@ -1749,6 +1755,7 @@ def _dict_to_audit_result(data: dict):
             bots_blocked=r.get("bots_blocked", []),
             bots_missing=r.get("bots_missing", []),
             bots_partial=r.get("bots_partial", []),
+            ai_training_group=_cached_str(data.get("robots"), "ai_training_group"),
         ),
         llms=LlmsTxtResult(
             found=ll.get("found", False),
@@ -1838,12 +1845,23 @@ def _dict_to_audit_result(data: dict):
                     checks.append(ReadinessCheck(**{k: v for k, v in c.items() if k in check_fields}))
                 except TypeError:
                     continue
+        from geo_optimizer.models.results import AiPreferencesAdvisory
+
+        prefs = ga.get("ai_preferences")
+        advisory = AiPreferencesAdvisory()
+        if isinstance(prefs, dict):
+            # Informational block (never scored): keep only known, correctly typed fields
+            for f in dataclasses.fields(AiPreferencesAdvisory):
+                v = prefs.get(f.name)
+                if isinstance(v, (str, list, dict)) and isinstance(v, type(getattr(advisory, f.name))):
+                    setattr(advisory, f.name, v)
         result.google_ai = GoogleAiReadinessResult(
             checked=ga.get("checked", False),
             points=ga.get("points", 0),
             max_points=ga.get("max_points", 0),
             final_url=ga.get("final_url", ""),
             checks=checks,
+            ai_preferences=advisory,
         )
 
     # Fix #34: reconstruct additional fields if present in cache

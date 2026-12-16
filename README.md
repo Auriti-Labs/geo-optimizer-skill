@@ -254,7 +254,7 @@ Two honest caveats, both built into the tool:
 | **Content Decay Prediction** | Temporal, statistical, version, event, and price decay patterns — evergreen score 0–100 |
 | **Platform Citation Profile** | Per-platform readiness scores for ChatGPT, Perplexity, Google AI |
 | **Multimodal Readiness** | Alt coverage, captions, VideoObject/AudioObject schema, subtitle tracks, transcripts |
-| **WebMCP Readiness** | Chrome WebMCP support: `registerTool()`, `toolname` attributes, `potentialAction` schema |
+| **WebMCP Readiness** | WebMCP (W3C draft, Chrome origin trial): `registerTool()` calls, declarative `toolname` attributes (explainer only), `potentialAction` schema |
 
 Plus a separate **Citability Score** (0–100) built from 47 content checks, 9 of them taken directly from the methods tested in the [KDD 2024 GEO paper](https://arxiv.org/abs/2311.09735). Method list: [docs/geo-methods.md](docs/geo-methods.md).
 
@@ -288,7 +288,7 @@ Treat AI visibility like test coverage. The GitHub Action scores your site, fail
 
 ```yaml
 # .github/workflows/geo.yml
-- uses: Auriti-Labs/geo-optimizer-skill@v4.32.2
+- uses: Auriti-Labs/geo-optimizer-skill@v4.33.0
   with:
     url: https://yoursite.com
     min-score: 70        # fail the build below 70
@@ -491,7 +491,7 @@ Yes. *AI Search Engineering: A Technical Guide to Generative Engine Optimization
 
 ## Roadmap
 
-Focused release waves, not noisy patches: 114 releases since February 2026, currently **v4.32.2**. Next up is the v5.0 cycle — signal architecture, retrieval surface analysis, and scoring recalibration. Calendar and direction: [docs/ROADMAP.md](docs/ROADMAP.md).
+Focused release waves, not noisy patches: 114 releases since February 2026, currently **v4.33.0**. Next up is the v5.0 cycle — signal architecture, retrieval surface analysis, and scoring recalibration. Calendar and direction: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 

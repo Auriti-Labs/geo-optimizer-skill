@@ -26,7 +26,7 @@
 |-------|-----------------|
 | **CDN Crawler Access** | Does Cloudflare/Akamai/Vercel block GPTBot, ClaudeBot, PerplexityBot? |
 | **JS Rendering** | Is content accessible without JavaScript? SPA framework detection |
-| **WebMCP Readiness** | Chrome WebMCP support: `registerTool()`, `toolname` attributes, `potentialAction` schema |
+| **WebMCP Readiness** | WebMCP (W3C draft, Chrome origin trial): `registerTool()` calls, declarative `toolname` attributes (explainer only), `potentialAction` schema |
 | **Negative Signals** | 8 anti-citation signals: CTA overload, popups, thin content, empty/placeholder links, keyword stuffing, missing author, boilerplate ratio |
 | **Prompt Injection Detection** | 8 manipulation patterns: hidden text, invisible Unicode, LLM instructions, HTML comment injection |
 | **Trust Stack Score** | 5-layer trust aggregation (Technical, Identity, Social, Academic, Consistency) — grade A-F |
