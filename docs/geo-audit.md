@@ -40,7 +40,7 @@
 | `G-CANONICAL` | 3 | Exactly one absolute canonical in `<head>` matches the final URL. | https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls |
 | `G-DATES` | 2 | Visible date agrees with datePublished/dateModified and is not in the future. | https://developers.google.com/search/docs/appearance/publication-dates |
 | `G-BYLINE` | 2 | Visible author or JSON-LD author is present, ideally linked to an author page. | https://developers.google.com/search/docs/fundamentals/creating-helpful-content |
-| `G-AUTHOR-ENTITY` | 0 | An Article author is a Person with a name and at least one `sameAs` URL; informational. | https://developers.google.com/search/docs/appearance/structured-data/article |
+| `G-AUTHOR-ENTITY` | 0 | An Article author is a Person with a name and at least one `sameAs` URL; informational. A `url` without `sameAs` is not enough and gives a warning. | https://developers.google.com/search/docs/appearance/structured-data/article |
 | `G-LINKS` | 1 | Internal links use crawlable `<a href>` elements, with no `#/` routes. | https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics |
 | `G-VIEWPORT` | 1 | Meta viewport is present. | https://developers.google.com/search/docs/appearance/page-experience |
 | `G-SITEMAP` | 1 | `Sitemap:` is declared in robots.txt. | https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap |
