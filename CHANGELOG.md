@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Added
+- `geo citations --provider dataforseo`: a second opt-in SERP source beside SerpBase. It reads the organic results and the Google AI Overview through DataForSEO's live endpoint, with the key as `DATAFORSEO_CREDENTIALS=login:password`. Never auto-detected, one attempt per query, United States only. See `docs/llm-providers.md`.
+
 ### Fixed
 - Keep thinking adaptive when a saved disabled setting is used with MiniMax-M4.
 - `geo-web` no longer buffers a whole POST body that arrives without `Content-Length`: the size limit is enforced while the body is read, so an oversized chunked upload is rejected at 4 KB (10 MB for `/api/logs/analyze`) instead of filling memory first (#806).
