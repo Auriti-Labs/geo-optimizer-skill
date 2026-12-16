@@ -815,6 +815,9 @@ ROBOTS_PARTIAL_BY_VERSION = {
 DEFAULT_SCORE_VERSION = 5
 
 # ─── Google AI readiness (rubric v2) ─────────────────────────────────────────
+# Informational check (0 points, #714): an Article author that is a Person with a name and a sameAs profile URL.
+GOOGLE_AI_AUTHOR_ENTITY_ID = "G-AUTHOR-ENTITY"
+GOOGLE_AI_AUTHOR_ENTITY_LABEL = "An author entity with a profile link is present"
 # Fonti ufficiali per ogni check G-*: mostrate in report, SARIF helpUri e skill.
 GOOGLE_DOC_URLS = {
     "G-INDEX": "https://developers.google.com/search/docs/essentials/technical",
@@ -822,6 +825,7 @@ GOOGLE_DOC_URLS = {
     "G-CANONICAL": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
     "G-DATES": "https://developers.google.com/search/docs/appearance/publication-dates",
     "G-BYLINE": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+    GOOGLE_AI_AUTHOR_ENTITY_ID: "https://developers.google.com/search/docs/appearance/structured-data/article",
     "G-LINKS": "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics",
     "G-VIEWPORT": "https://developers.google.com/search/docs/appearance/page-experience",
     "G-SITEMAP": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap",
@@ -835,6 +839,7 @@ GOOGLE_AI_POINTS = {
     "G-CANONICAL": 3,
     "G-DATES": 2,
     "G-BYLINE": 2,
+    GOOGLE_AI_AUTHOR_ENTITY_ID: 0,
     "G-LINKS": 1,
     "G-VIEWPORT": 1,
     "G-SITEMAP": 1,
