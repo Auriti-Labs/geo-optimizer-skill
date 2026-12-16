@@ -364,7 +364,7 @@ class WebMcpResult:
     checked: bool = False
 
     # WebMCP detection
-    has_register_tool: bool = False  # navigator.modelContext.registerTool()
+    has_register_tool: bool = False  # registerTool() on window.toolManager / modelContext
     has_tool_attributes: bool = False  # HTML attributes toolname/tooldescription
     tool_count: int = 0  # number of declared tools
     has_webmcp_declaration: bool = False  # webmcp block in /ai/summary.json (#535) — the
