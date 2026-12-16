@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -148,6 +149,30 @@ class BodySizeLimitMiddleware:
             await too_large(scope, receive, send)
 
 
+def _parse_allowed_hosts(raw: str | None, base_url: str | None = None) -> list[str]:
+    """Parse ALLOWED_HOSTS CSV env var and optional GEO_BASE_URL hostname."""
+    hosts = [h.strip() for h in (raw or "").split(",") if h.strip()]
+    if base_url:
+        parsed = urlsplit(base_url.strip())
+        if parsed.hostname and parsed.hostname not in hosts and "*" not in hosts:
+            hosts.append(parsed.hostname)
+    return hosts
+
+
+def _parse_external_base_url(raw: str | None) -> tuple[str, str] | None:
+    """Parse GEO_BASE_URL into (scheme, netloc) when configured with http/https."""
+    if not raw:
+        return None
+    parsed = urlsplit(raw.strip())
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        return parsed.scheme, parsed.netloc
+    return None
+
+
+_EXTERNAL_BASE_URL = os.environ.get("GEO_BASE_URL", "")
+_EXTERNAL_BASE_PARTS = _parse_external_base_url(_EXTERNAL_BASE_URL)
+
+
 # ─── Middleware: Permanent trailing-slash redirects (SEO) ─────────────────────
 class PermanentRedirectMiddleware(BaseHTTPMiddleware):
     """Converts StaticFiles trailing-slash redirects from 307 to 301.
@@ -158,7 +183,9 @@ class PermanentRedirectMiddleware(BaseHTTPMiddleware):
     the canonical (trailing-slash) URL instead of treating it as temporary.
 
     Only rewrites GET/HEAD redirects that point to the same path plus a
-    trailing slash, leaving API and other redirects untouched.
+    trailing slash, leaving API and other redirects untouched. When
+    GEO_BASE_URL is configured, same-origin Location headers are rewritten
+    to use the configured external base URL instead of the raw Host header.
     """
 
     async def dispatch(self, request: Request, call_next):
@@ -172,6 +199,14 @@ class PermanentRedirectMiddleware(BaseHTTPMiddleware):
             location_path = urlsplit(response.headers["location"]).path
             if location_path == request.url.path + "/":
                 response.status_code = 301
+        if _EXTERNAL_BASE_PARTS and response.status_code in (301, 302, 303, 307, 308) and "location" in response.headers:
+            parsed_loc = urlsplit(response.headers["location"])
+            if parsed_loc.netloc and parsed_loc.netloc == request.url.netloc:
+                ext_scheme, ext_netloc = _EXTERNAL_BASE_PARTS
+                response.headers["location"] = parsed_loc._replace(
+                    scheme=ext_scheme,
+                    netloc=ext_netloc,
+                ).geturl()
         return response
 
 
@@ -244,6 +279,13 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
     max_age=3600,
 )
+
+# Trusted hosts: opt-in via ALLOWED_HOSTS or GEO_BASE_URL env var (fix #808)
+# Added last so TrustedHostMiddleware is the outermost middleware and rejects
+# untrusted Host headers before any redirect can reflect them in Location.
+_ALLOWED_HOSTS = _parse_allowed_hosts(os.environ.get("ALLOWED_HOSTS"), _EXTERNAL_BASE_URL)
+if _ALLOWED_HOSTS:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS)
 
 # ─── Optional Bearer token authentication (fix #93) ──────────────────────────
 # If GEO_API_TOKEN is set, POST /api/audit requests require

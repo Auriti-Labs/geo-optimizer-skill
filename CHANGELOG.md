@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Fixed
+- `geo-web` installs `TrustedHostMiddleware` (opt-in via `ALLOWED_HOSTS` or `GEO_BASE_URL`) and rewrites same-origin redirect `Location` headers to `GEO_BASE_URL` when set (#808).
+
 ---
 
 ## [4.33.0] — 2026-12-16

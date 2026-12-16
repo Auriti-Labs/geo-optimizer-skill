@@ -161,3 +161,13 @@ docker run --rm -v "$(pwd):/output" geo-optimizer audit --url https://example.co
 ```
 
 The image runs as a non-root user and its entry point is `geo`. The project does not publish a prebuilt image, so building it from the repository is the way to use it.
+
+
+---
+
+## 8. Web Server
+
+When hosting `geo-web` behind a reverse proxy or on a public domain, two optional environment variables control host validation and redirect origins:
+
+- `ALLOWED_HOSTS` — Comma-separated list of accepted `Host` header values (for example `localhost,127.0.0.1,example.com,*.example.com`). When neither `ALLOWED_HOSTS` nor `GEO_BASE_URL` is set, host filtering is disabled.
+- `GEO_BASE_URL` — Canonical external base URL (for example `https://example.com`). When set, its hostname is added to the trusted hosts list and same-origin redirect `Location` headers use this origin.
