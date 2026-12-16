@@ -87,6 +87,7 @@ The result carries `access_gate` with `status`, `reasons`, `warnings` and `score
 | `G-CANONICAL` | 3 | Exactly one absolute canonical in `<head>`, matching the final URL. | https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls |
 | `G-DATES` | 2 | Visible date agrees with datePublished/dateModified and is not in the future. | https://developers.google.com/search/docs/appearance/publication-dates |
 | `G-BYLINE` | 2 | Visible author or JSON-LD author, ideally linking to an author page. | https://developers.google.com/search/docs/fundamentals/creating-helpful-content |
+| `G-AUTHOR-ENTITY` | 0 | An Article author is a Person with a name and at least one `sameAs` URL (object, array or `@id` reference); informational. A `url` without `sameAs` is not enough and gives a warning. | https://developers.google.com/search/docs/appearance/structured-data/article |
 | `G-LINKS` | 1 | Internal links are crawlable `<a href>` links, with no `#/` routes. | https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics |
 | `G-VIEWPORT` | 1 | Meta viewport is present. | https://developers.google.com/search/docs/appearance/page-experience |
 | `G-SITEMAP` | 1 | `Sitemap:` is declared in robots.txt. | https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap |
@@ -99,7 +100,7 @@ The result carries `access_gate` with `status`, `reasons`, `warnings` and `score
 
 | Category | Max | v2 signals |
 |----------|-----|------------|
-| `google_ai` | 20 | G-INDEX 5, G-SNIPPET 5, G-CANONICAL 3, G-DATES 2, G-BYLINE 2, G-LINKS 1, G-VIEWPORT 1, G-SITEMAP 1, G-GENAI-CONTROL 0 |
+| `google_ai` | 20 | G-INDEX 5, G-SNIPPET 5, G-CANONICAL 3, G-DATES 2, G-BYLINE 2, G-LINKS 1, G-VIEWPORT 1, G-SITEMAP 1, G-AUTHOR-ENTITY 0, G-GENAI-CONTROL 0 |
 | `robots` | 14 | found 3, citation bots allowed 11 |
 | `schema` | 14 | any valid 2, richness 2, FAQ 2, Article 2, Organization 3, WebSite 1, visible name match (G-SD-VISIBLE) 2 |
 | `content` | 14 | H1 2, numbers 1, links 1, word count 1, heading hierarchy 3, lists/tables 2, front-loading 2, image alt coverage 2 |
