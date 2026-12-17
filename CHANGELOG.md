@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ## [Unreleased]
 
 ### Added
+- Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
+
 - `G-AUTHOR-ENTITY`, an informational Google AI check worth 0 points: it reports whether an Article author is a Person with a name and at least one `sameAs` URL ("An author entity with a profile link is present"). The author can be an object, an array or an `@id` reference to a Person node in the same JSON-LD; an unresolved `@id` is reported as a warning, and plain-string or Organization authors do not count. `G-BYLINE` is unchanged. The score does not change, but `google_ai.checks` in the JSON, SARIF and JUnit output lists one more check (#714).
 
 ---

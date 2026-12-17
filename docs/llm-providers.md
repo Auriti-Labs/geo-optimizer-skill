@@ -12,6 +12,10 @@ the model already knows about your brand from training data, which is a differen
 signal — see the README's [Additional tools](../README.md#additional-tools) section for the
 distinction.
 
+Requests to `api.perplexity.ai` send the `X-Pplx-Integration: geo-optimizer-skill` attribution
+header (the constant string `geo-optimizer-skill`, with no user data). Set
+`GEO_LLM_DISABLE_ATTRIBUTION=1` (or `true` / `yes`) to omit it.
+
 ---
 
 ## MiniMax
