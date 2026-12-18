@@ -12,6 +12,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 - `G-AUTHOR-ENTITY`, an informational Google AI check worth 0 points: it reports whether an Article author is a Person with a name and at least one `sameAs` URL ("An author entity with a profile link is present"). The author can be an object, an array or an `@id` reference to a Person node in the same JSON-LD; an unresolved `@id` is reported as a warning, and plain-string or Organization authors do not count. `G-BYLINE` is unchanged. The score does not change, but `google_ai.checks` in the JSON, SARIF and JUnit output lists one more check (#714).
 
+### Fixed
+- Schema completeness (`incomplete_schema_types`, `schema_missing_fields`) is now judged on the entity, not on each JSON-LD fragment: nodes with the same `@id` and `@type` (in one `@graph` or in several scripts) are read together, so an `Organization` written as one node with `name` and `url` and another with `description` is no longer reported as missing `name` and `url`. Ids are compared as strings, resolved against the page URL, with no request; blank-node ids, nodes without an id and the same id under a different type are never combined; a property counts when its key is present, as before. Scores can rise for pages that split one entity: an incomplete `Organization` earned 1 point instead of 3, a `WebSite` 1 instead of 2, a `FAQPage` or `Article` 1 instead of 3. Rubric versions and weights are unchanged; stored scores are not recomputed.
+
 ---
 
 ## [4.33.0] — 2026-12-16

@@ -4,6 +4,7 @@ import logging
 import re
 from decimal import Decimal
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin
 
 from geo_optimizer.models.config import (
     AI_READINESS_SCHEMA_NAME_MIN_LEN,
@@ -156,6 +157,33 @@ def _has_visible_faq(soup: BeautifulSoup) -> bool:
     return False
 
 
+def _entity_key(node: dict, schema_type: str, base_url: str) -> tuple[str, str] | None:
+    """(absolute @id, type) of a node that names an entity, else None. Compared as strings: no network.
+
+    Blank-node ids ("_:") are scoped to one document part and never merged. A node without @id stands alone.
+    """
+    node_id = node.get("@id")
+    if not isinstance(node_id, str) or not node_id.strip() or node_id.startswith("_:"):
+        return None
+    return urljoin(base_url, node_id.strip()), schema_type
+
+
+def _entity_keys(raw_schemas: list[dict], base_url: str) -> dict[tuple[str, str], set]:
+    """Union of the property names of the nodes that describe the same entity (same @id and same @type).
+
+    One entity is often written as complementary nodes in one @graph or in several scripts. Completeness is
+    judged on the entity, not on each fragment. Only presence of a property counts, as before; values are not read.
+    Distinct @id, or the same @id under a different @type, are never combined.
+    """
+    merged: dict[tuple[str, str], set] = {}
+    for node in raw_schemas:
+        for t in jsonld_types(node.get("@type")):
+            key = _entity_key(node, t, base_url)
+            if key is not None:
+                merged.setdefault(key, set()).update(node.keys())
+    return merged
+
+
 def audit_schema(soup: BeautifulSoup | None, url: str) -> SchemaResult:
     """Check JSON-LD schema on homepage. Returns SchemaResult."""
     result = SchemaResult()
@@ -266,11 +294,13 @@ def audit_schema(soup: BeautifulSoup | None, url: str) -> SchemaResult:
     result.visible_match_strict = _visible_coverage(result.raw_schemas, f"{visible_text} {title_text}")
 
     # Schema completeness (gap #3): check required fields per SCHEMA_ORG_REQUIRED
+    entity_keys = _entity_keys(result.raw_schemas, url)
     for schema_obj in result.raw_schemas:
         for t in jsonld_types(schema_obj.get("@type")):
             t_lower = t.lower()
             if t_lower in SCHEMA_ORG_REQUIRED:
-                missing = [f for f in SCHEMA_ORG_REQUIRED[t_lower] if f not in schema_obj]
+                present = entity_keys.get(_entity_key(schema_obj, t, url), schema_obj)
+                missing = [f for f in SCHEMA_ORG_REQUIRED[t_lower] if f not in present]
                 if missing and t not in result.incomplete_schema_types:
                     result.schema_missing_fields[t] = missing
                     result.incomplete_schema_types.append(t)
