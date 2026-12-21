@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Changed
+- `geo-web`: the Content-Security-Policy allows `https://assets.speedvitals.com` (scripts) and `https://rum.speedvitals.com` (connections) so a SpeedVitals real-user monitoring tag, loaded by the site only after analytics consent, is not blocked. Exact hosts, no wildcard.
+
 ---
 
 ## [4.34.1] — 2026-12-21

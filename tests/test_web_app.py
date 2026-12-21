@@ -395,6 +395,17 @@ def test_csp_allows_clarity_in_script_connect_and_img(client):
     assert "https://c.bing.com" in directives["img-src"]
 
 
+def test_csp_allows_speedvitals_only_for_the_tag_and_its_reports(client):
+    """SpeedVitals (loaded after consent) may load its tag and report timings, and nothing else on its domain."""
+    csp = client.get("/health").headers["content-security-policy"]
+    directives = {d.split()[0]: d for d in csp.split("; ") if d}
+    assert "https://assets.speedvitals.com" in directives["script-src"]
+    assert "https://rum.speedvitals.com" in directives["connect-src"]
+    assert "speedvitals" not in directives["default-src"]
+    assert "speedvitals" not in directives["img-src"]
+    assert "*.speedvitals.com" not in csp  # exact hosts, no wildcard
+
+
 # ─── Test: _audit_result_to_dict ────────────────────────────────────────────
 
 

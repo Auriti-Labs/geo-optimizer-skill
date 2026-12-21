@@ -199,7 +199,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # Nonce-based CSP cannot work with static files (HTML is pre-built without nonce injection).
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.clarity.ms; "
+            "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.clarity.ms "
+            "https://assets.speedvitals.com; "
             "style-src 'self' 'unsafe-inline'; "
             "font-src 'self' data:; "
             "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com "
@@ -216,6 +217,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             # scripts.clarity.ms and it reports to regional *.clarity.ms hosts.
             # Loaded only after analytics consent (see cookieConsent.ts).
             "https://*.clarity.ms https://c.bing.com "
+            # SpeedVitals real-user monitoring: the tag comes from assets.speedvitals.com and sends its
+            # timings to rum.speedvitals.com. Loaded only after analytics consent (see cookieConsent.ts).
+            "https://rum.speedvitals.com "
             # Waitlist, newsletter e survey fanno fetch cross-origin verso la SaaS:
             # senza questa origine il browser blocca la richiesta prima che parta.
             "https://app.geoready.dev; "
