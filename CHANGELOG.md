@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Security
+- `geo-web`: optional `ALLOWED_HOSTS` (comma separated) rejects requests whose Host header is not listed with 400, so a forged Host can no longer end up in a trailing-slash redirect `Location` (issue #808). Unset keeps the previous behaviour; when you set it, include the Host your health probes use.
+
 ### Added
 - Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
 

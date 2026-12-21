@@ -32,6 +32,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from geo_optimizer import __version__
@@ -244,6 +245,15 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
     max_age=3600,
 )
+
+# Optional Host allow-list (issue #808): StaticFiles builds its trailing-slash redirects from the
+# incoming Host header, so a forged Host ends up in the Location. When ALLOWED_HOSTS is set (comma
+# separated, e.g. "geoready.dev,www.geoready.dev") any other Host is answered with 400. Unset keeps
+# the old behaviour. Add the Host your health probes send (for example 127.0.0.1 or localhost).
+# Added last so it runs first, before the other middleware see the request.
+_ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+if _ALLOWED_HOSTS:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS, www_redirect=False)
 
 # ─── Optional Bearer token authentication (fix #93) ──────────────────────────
 # If GEO_API_TOKEN is set, POST /api/audit requests require
