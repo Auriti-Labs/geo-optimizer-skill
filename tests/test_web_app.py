@@ -637,6 +637,52 @@ def test_report_id_valido_con_report_in_cache_ritorna_html(client):
     assert response.headers["x-robots-tag"] == "noindex, nofollow"
 
 
+# ─── Test: optional Host allow-list (issue #808) ──────────────────────────────
+
+_HOST_PROBE = """
+import os, sys
+from fastapi.testclient import TestClient
+import geo_optimizer.web.app as m
+out = []
+for host in sys.argv[1:]:
+    r = TestClient(m.app, base_url="http://" + host).get("/health")
+    out.append(str(r.status_code))
+print(",".join(out))
+"""
+
+
+def _probe_hosts(allowed: str | None, hosts: list[str]) -> list[str]:
+    """Run /health for each Host in a fresh interpreter (the middleware is wired at import time)."""
+    import os
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in os.environ.items() if k != "ALLOWED_HOSTS"}
+    if allowed is not None:
+        env["ALLOWED_HOSTS"] = allowed
+    run = subprocess.run(
+        [sys.executable, "-c", _HOST_PROBE, *hosts], env=env, capture_output=True, text=True, timeout=120
+    )
+    assert run.returncode == 0, run.stderr
+    return run.stdout.strip().splitlines()[-1].split(",")
+
+
+def test_allowed_hosts_non_impostato_non_cambia_il_comportamento():
+    assert _probe_hosts(None, ["evil.example", "geoready.dev"]) == ["200", "200"]
+
+
+def test_allowed_hosts_rifiuta_gli_host_non_elencati_con_400():
+    assert _probe_hosts("geoready.dev,www.geoready.dev", ["geoready.dev", "www.geoready.dev", "evil.example"]) == [
+        "200",
+        "200",
+        "400",
+    ]
+
+
+def test_allowed_hosts_ignora_spazi_e_voci_vuote():
+    assert _probe_hosts(" geoready.dev , ,", ["geoready.dev", "evil.example"]) == ["200", "400"]
+
+
 # ─── Test: report id is not derivable from the URL (issue #807) ───────────────
 
 
