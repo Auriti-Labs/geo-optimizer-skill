@@ -79,13 +79,15 @@ def audit_webmcp_readiness(
     result.checked = True
 
     # ── 1. WebMCP Detection ──────────────────────────────────────
-    # API imperativa: navigator.modelContext.registerTool(). This only sees
+    # API imperativa: registerTool(). The spec draft (W3C WebML CG, 2026-12) exposes it on window.toolManager;
+    # earlier drafts and the README used (navigator|document).modelContext, so both names are accepted.
+    # This only sees
     # the raw HTML response, so a registration performed by an external
     # bundled JS module (Astro, Vite, Next, SvelteKit all emit registerTool()
     # calls into hashed bundles, not inline scripts) is invisible here — #535.
     # The ai_discovery declaration below is the zero-extra-fetch mitigation:
     # crediting it as partial readiness when the static scan finds nothing.
-    if "modelContext" in raw_html and "registerTool" in raw_html:
+    if "registerTool" in raw_html and ("modelContext" in raw_html or "toolManager" in raw_html):
         result.has_register_tool = True
 
     # API dichiarativa: attributi toolname/tooldescription sugli elementi HTML

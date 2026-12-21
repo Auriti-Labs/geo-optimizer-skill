@@ -10,6 +10,46 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ### Added
 - `geo citations --provider dataforseo`: a second opt-in SERP source beside SerpBase. It reads the organic results and the Google AI Overview through DataForSEO's live endpoint, with the key as `DATAFORSEO_CREDENTIALS=login:password`. Never auto-detected, one attempt per query, United States only. See `docs/llm-providers.md`.
 
+---
+
+## [4.34.1] — 2026-12-21
+
+### Security
+- `geo-web`: version 4.34.0 shipped with the ETag of `GET /badge` still carrying the report id. Upgrade to 4.34.1.
+- `geo-web`: the `ETag` of `GET /badge` no longer contains the report id. It carried the same keyed hash as `/report/{id}`, and `/badge` needs no token, so anyone who knew a domain could read the id from the header and open the report. The ETag now uses a separate HMAC context (issue #807).
+- `geo-web`: `ALLOWED_HOSTS` entries are matched case-insensitively. A value written with capitals used to answer 400 to every request, including the correct Host.
+
+### Changed
+- The package check run before publishing now also rejects environment and private key files inside the sdist or the wheel.
+
+---
+
+## [4.34.0] — 2026-12-21
+
+### Security
+- `geo-web`: optional `ALLOWED_HOSTS` (comma separated) rejects requests whose Host header is not listed with 400, so a forged Host can no longer end up in a trailing-slash redirect `Location` (issue #808). Unset keeps the previous behaviour; when you set it, include the Host your health probes use.
+- `geo-web`: the id of a temporary report (`/report/{id}`) is now a keyed HMAC-SHA256 of the URL instead of a plain hash, so it cannot be computed from a domain name (issue #807). Set `GEO_REPORT_ID_SECRET` to keep ids stable across restarts and workers; without it a random per-process key is used. The report cache is in memory, so a restart already dropped every report.
+
+### Added
+- Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
+- `G-AUTHOR-ENTITY`, an informational Google AI check worth 0 points: it reports whether an Article author is a Person with a name and at least one `sameAs` URL ("An author entity with a profile link is present"). The author can be an object, an array or an `@id` reference to a Person node in the same JSON-LD; an unresolved `@id` is reported as a warning, and plain-string or Organization authors do not count. `G-BYLINE` is unchanged. The score does not change, but `google_ai.checks` in the JSON, SARIF and JUnit output lists one more check (#714).
+
+---
+
+## [4.33.0] — 2026-12-16
+
+### Added
+- Informational advisory on Bing AI controls in `geo audit`, never scored: rubric v5 and every `score_max` are unchanged, it is not a `G-*` check and there is no new command. It reports (1) the legacy `noarchive` and `nocache` directives in `meta robots`, `meta bingbot` or `X-Robots-Tag` (`googlebot` is not a Bing control and is ignored), noted as legacy Bing controls that Microsoft stops reading after 2027-03-01; (2) page-level `ai-training:*` and `ai-grounding:*` values (`disallow`, `disallowextended`) in `meta robots`, `meta bingbot` or `X-Robots-Tag` (including the `Bingbot:` prefix), noted as reducing visibility in Bing AI experiences without guaranteeing inclusion either way; (3) a `__usage_ai-training` group in `robots.txt`. Source: Bing Webmaster blog, 2026-10-30. Parsing ignores case and spaces, directives inside HTML comments and headers addressed to other bots; `allow` is shown as a state without a warning.
+- New optional JSON fields, empty by default: `google_ai.ai_preferences` (`legacy_directives`, `ai_training`, `ai_grounding`, `robots_txt_ai_training`, `sources`, `notes`) and `robots.ai_training_group`. The text output gets one advisory line plus the notes, the rich summary gets short items, and the notes are added to the recommendations. `nocache` is now also recognised when parsing `X-Robots-Tag`. The advisory is part of the Google AI readiness block, so it is not produced with `--score-version 1`.
+- `geo logs` recognises `Google-Agent`, Google's user-triggered fetcher for AI agents hosted on Google infrastructure. It is listed in the new `AGENT_FETCHERS` constant, not in `AI_BOTS`: the robots.txt audit, the scores, `geo fix` and the published "27 AI bots" count are unchanged. Google documents that user-triggered fetchers generally ignore robots.txt and that the user agent can be forged, so the text report adds a note and no robots.txt recommendation is made for it. `BotStats` gets an optional `kind` field (`"user_triggered_agent"` for this bot, empty for the others), so `geo logs --format json` and `POST /api/logs/analyze` carry one new key per bot.
+
+### Changed
+- WebMCP readiness also recognises `registerTool()` registered on `window.toolManager`, the name used by the current W3C draft (the `modelContext` name is still accepted). The README and docs now describe WebMCP as a W3C draft in a Chrome origin trial, and the declarative `toolname` attributes as an explainer that is not part of the specification yet. No scoring change.
+
+---
+
+## [4.32.2] — 2026-12-16
+
 ### Fixed
 - Keep thinking adaptive when a saved disabled setting is used with MiniMax-M4.
 - `geo-web` no longer buffers a whole POST body that arrives without `Content-Length`: the size limit is enforced while the body is read, so an oversized chunked upload is rejected at 4 KB (10 MB for `/api/logs/analyze`) instead of filling memory first (#806).

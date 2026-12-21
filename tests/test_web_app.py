@@ -510,6 +510,28 @@ def test_badge_happy_path_restituisce_svg(client):
     assert b"<svg" in response.content
 
 
+def test_badge_etag_non_rivela_l_id_del_report(client):
+    """/badge e' pubblico: il suo ETag non deve contenere l'id di /report/{id} (issue #807)."""
+    from geo_optimizer.web.app import _cache_key
+
+    mock_result = _make_mock_audit_result(score=75, band="good")
+
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        response = client.get("/badge?url=https://example.com")
+
+    etag = response.headers["etag"]
+    report_id = _cache_key("https://example.com")
+
+    assert etag.endswith('-75"')
+    assert report_id not in etag
+    # lo stesso URL e lo stesso score danno lo stesso ETag (la cache HTTP continua a funzionare)
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        assert client.get("/badge?url=https://example.com").headers["etag"] == etag
+    tag = etag[1:-1].rsplit("-", 1)[0]  # '"<tag>-<score>"' -> '<tag>'
+    assert tag != report_id
+    assert client.get(f"/report/{tag}").status_code == 404
+
+
 def test_api_audit_timeout_points_to_the_cli(client):
     """POST /api/audit that times out answers 504 and says the CLI has no 60 s cap."""
     import asyncio
@@ -635,6 +657,91 @@ def test_report_id_valido_con_report_in_cache_ritorna_html(client):
     assert "text/html" in response.headers["content-type"]
     # robots.txt blocca la scansione, non l'indicizzazione di un URL linkato altrove
     assert response.headers["x-robots-tag"] == "noindex, nofollow"
+
+
+# ─── Test: optional Host allow-list (issue #808) ──────────────────────────────
+
+_HOST_PROBE = """
+import os, sys
+from fastapi.testclient import TestClient
+import geo_optimizer.web.app as m
+out = []
+for host in sys.argv[1:]:
+    r = TestClient(m.app, base_url="http://" + host).get("/health")
+    out.append(str(r.status_code))
+print(",".join(out))
+"""
+
+
+def _probe_hosts(allowed: str | None, hosts: list[str]) -> list[str]:
+    """Run /health for each Host in a fresh interpreter (the middleware is wired at import time)."""
+    import os
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in os.environ.items() if k != "ALLOWED_HOSTS"}
+    if allowed is not None:
+        env["ALLOWED_HOSTS"] = allowed
+    run = subprocess.run(
+        [sys.executable, "-c", _HOST_PROBE, *hosts], env=env, capture_output=True, text=True, timeout=120
+    )
+    assert run.returncode == 0, run.stderr
+    return run.stdout.strip().splitlines()[-1].split(",")
+
+
+def test_allowed_hosts_non_impostato_non_cambia_il_comportamento():
+    assert _probe_hosts(None, ["evil.example", "geoready.dev"]) == ["200", "200"]
+
+
+def test_allowed_hosts_rifiuta_gli_host_non_elencati_con_400():
+    assert _probe_hosts("geoready.dev,www.geoready.dev", ["geoready.dev", "www.geoready.dev", "evil.example"]) == [
+        "200",
+        "200",
+        "400",
+    ]
+
+
+def test_allowed_hosts_ignora_spazi_e_voci_vuote():
+    assert _probe_hosts(" geoready.dev , ,", ["geoready.dev", "evil.example"]) == ["200", "400"]
+
+
+def test_allowed_hosts_non_distingue_le_maiuscole_nella_configurazione():
+    """Un valore scritto con le maiuscole non deve bloccare gli host corretti."""
+    assert _probe_hosts("GeoReady.Dev", ["geoready.dev", "evil.example"]) == ["200", "400"]
+
+
+# ─── Test: report id is not derivable from the URL (issue #807) ───────────────
+
+
+def test_cache_key_non_e_lo_sha256_semplice_dell_url():
+    """L'id del report non si calcola dal solo URL: l'hash e' firmato con un segreto."""
+    import hashlib
+
+    from geo_optimizer.web.app import _HEX_ID_RE, _cache_key
+
+    url = "https://example.com"
+    key = _cache_key(url)
+
+    assert key != hashlib.sha256(url.encode()).hexdigest()[:32]
+    assert _HEX_ID_RE.match(key)
+    # stabile nello stesso processo e insensibile a maiuscole e spazi, come prima
+    assert key == _cache_key("  HTTPS://EXAMPLE.COM ")
+
+
+def test_cache_key_cambia_con_il_segreto():
+    """Con un altro segreto lo stesso URL produce un altro id."""
+    import geo_optimizer.web.app as app_module
+
+    original = app_module._REPORT_ID_KEY
+    try:
+        app_module._REPORT_ID_KEY = b"a" * 32
+        first = app_module._cache_key("https://example.com")
+        app_module._REPORT_ID_KEY = b"b" * 32
+        second = app_module._cache_key("https://example.com")
+    finally:
+        app_module._REPORT_ID_KEY = original
+
+    assert first != second
 
 
 # ─── Test: _verify_bearer_token ───────────────────────────────────────────────

@@ -33,6 +33,8 @@ geo logs --file access.log --fetch-ip-ranges
 
 Uses the `AI_BOTS` registry (27 bots). Case-insensitive User-Agent matching.
 
+It also recognises `Google-Agent`, Google's user-triggered fetcher for AI agents hosted on Google infrastructure. It is not part of `AI_BOTS` (the `robots.txt` audit and `geo fix` do not use it); it is listed in `AGENT_FETCHERS`. In JSON its entry carries `"kind": "user_triggered_agent"` (empty for the other bots), and the text report adds a note: Google documents that user-triggered fetchers generally ignore `robots.txt`, and the user agent can be forged. Google publishes no range file that was checked for it here, so with `--ip-ranges` it is reported as unverifiable unless your ranges file lists it.
+
 ## Source address check
 
 A visit that claims a bot name proves nothing by itself: anyone can send `GPTBot` as a User-Agent. With `--ip-ranges` or
