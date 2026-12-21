@@ -509,6 +509,17 @@ pytest tests/ -v   # 2,900+ tests, HTTP mocked
 
 ---
 
+## Sponsors
+
+GEO Optimizer is MIT-licensed and free to use. Sponsors fund new checks and keep the engine maintained; a sponsorship does not change how any site is scored.
+
+<!-- Sponsor logos go here, one per line, linked to the sponsor's own site. -->
+*Sponsor logos: places are open.*
+
+Packages, availability and audience numbers: **[geoready.dev/sponsors](https://geoready.dev/sponsors/)**. You can also use [GitHub Sponsors](https://github.com/sponsors/auriti).
+
+---
+
 ## Star History
 
 <a href="https://star-history.com/#Auriti-Labs/geo-optimizer-skill&type=Date">
