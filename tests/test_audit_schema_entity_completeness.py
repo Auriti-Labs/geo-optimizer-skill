@@ -110,3 +110,8 @@ def test_audit_schema_many_fragments_stay_bounded():
     r = _run(_graph(ORG_FULL, *nodes))
     assert r.incomplete_schema_types == []
     assert len(r.raw_schemas) <= 50
+
+
+def test_audit_schema_malformed_id_does_not_crash_the_audit():
+    r = _run(_graph({**ORG_PART, "@id": "http://[x"}))
+    assert r.incomplete_schema_types == ["Organization"]

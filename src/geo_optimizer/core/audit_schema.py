@@ -165,7 +165,10 @@ def _entity_key(node: dict, schema_type: str, base_url: str) -> tuple[str, str] 
     node_id = node.get("@id")
     if not isinstance(node_id, str) or not node_id.strip() or node_id.startswith("_:"):
         return None
-    return urljoin(base_url, node_id.strip()), schema_type
+    try:
+        return urljoin(base_url, node_id.strip()), schema_type
+    except ValueError:  # malformed id from the page (e.g. "http://[x"): the node stands alone
+        return None
 
 
 def _entity_keys(raw_schemas: list[dict], base_url: str) -> dict[tuple[str, str], set]:
@@ -299,7 +302,8 @@ def audit_schema(soup: BeautifulSoup | None, url: str) -> SchemaResult:
         for t in jsonld_types(schema_obj.get("@type")):
             t_lower = t.lower()
             if t_lower in SCHEMA_ORG_REQUIRED:
-                present = entity_keys.get(_entity_key(schema_obj, t, url), schema_obj)
+                key = _entity_key(schema_obj, t, url)
+                present = entity_keys.get(key, schema_obj) if key else schema_obj
                 missing = [f for f in SCHEMA_ORG_REQUIRED[t_lower] if f not in present]
                 if missing and t not in result.incomplete_schema_types:
                     result.schema_missing_fields[t] = missing
