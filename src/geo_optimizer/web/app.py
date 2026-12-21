@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import hashlib
+import hmac
 import logging
 import mimetypes
 import os
@@ -32,6 +33,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from geo_optimizer import __version__
@@ -245,6 +247,15 @@ app.add_middleware(
     max_age=3600,
 )
 
+# Optional Host allow-list (issue #808): StaticFiles builds its trailing-slash redirects from the
+# incoming Host header, so a forged Host ends up in the Location. When ALLOWED_HOSTS is set (comma
+# separated, e.g. "geoready.dev,www.geoready.dev") any other Host is answered with 400. Unset keeps
+# the old behaviour. Add the Host your health probes send (for example 127.0.0.1 or localhost).
+# Added last so it runs first, before the other middleware see the request.
+_ALLOWED_HOSTS = [h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+if _ALLOWED_HOSTS:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS, www_redirect=False)
+
 # ─── Optional Bearer token authentication (fix #93) ──────────────────────────
 # If GEO_API_TOKEN is set, POST /api/audit requests require
 # the "Authorization: Bearer <token>" header. If not set, no auth.
@@ -387,13 +398,31 @@ _CACHE_TTL = 3600
 _MAX_CACHE_SIZE = 500
 
 
+# Report ids are cache keys, so they must not be computable from a URL: with a plain hash anyone who
+# knows a domain can fetch its cached report from /report/{id} (issue #807). The hash is keyed with a
+# secret. GEO_REPORT_ID_SECRET keeps ids stable across restarts and workers; without it a random
+# per-process key is used, which is enough because the cache lives in memory.
+_REPORT_ID_KEY: bytes = (os.environ.get("GEO_REPORT_ID_SECRET") or "").encode() or secrets.token_bytes(32)
+
+
 def _cache_key(url: str) -> str:
-    """Generate cache key from URL.
+    """Generate cache key (and report id) from URL.
 
     Fix #103: uses the first 32 hex characters (128 bits) instead of 16 (64 bits)
-    to drastically reduce collision risk.
+    to drastically reduce collision risk. Issue #807: keyed HMAC-SHA256, so the id
+    cannot be derived from the URL alone.
     """
-    return hashlib.sha256(url.lower().strip().encode()).hexdigest()[:32]
+    return hmac.new(_REPORT_ID_KEY, url.lower().strip().encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _badge_etag(url: str, score: int) -> str:
+    """ETag of a badge response.
+
+    /badge needs no token, so the ETag must never carry the report id: anyone could read it and open
+    /report/{id}. It is derived with a different HMAC context, so it cannot be turned into the id.
+    """
+    tag = hmac.new(_REPORT_ID_KEY, b"badge-etag|" + url.lower().strip().encode(), hashlib.sha256).hexdigest()[:32]
+    return f'"{tag}-{score}"'
 
 
 async def _get_cached(url: str) -> dict | None:
@@ -1376,7 +1405,7 @@ async def badge(
         media_type="image/svg+xml",
         headers={
             "Cache-Control": "public, max-age=3600",
-            "ETag": f'"{_cache_key(url)}-{score}"',
+            "ETag": _badge_etag(url, score),
         },
     )
 

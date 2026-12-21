@@ -7,9 +7,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+---
+
+## [4.34.1] — 2026-12-21
+
+### Security
+- `geo-web`: version 4.34.0 shipped with the ETag of `GET /badge` still carrying the report id. Upgrade to 4.34.1.
+- `geo-web`: the `ETag` of `GET /badge` no longer contains the report id. It carried the same keyed hash as `/report/{id}`, and `/badge` needs no token, so anyone who knew a domain could read the id from the header and open the report. The ETag now uses a separate HMAC context (issue #807).
+- `geo-web`: `ALLOWED_HOSTS` entries are matched case-insensitively. A value written with capitals used to answer 400 to every request, including the correct Host.
+
+### Changed
+- The package check run before publishing now also rejects environment and private key files inside the sdist or the wheel.
+
+---
+
+## [4.34.0] — 2026-12-21
+
+### Security
+- `geo-web`: optional `ALLOWED_HOSTS` (comma separated) rejects requests whose Host header is not listed with 400, so a forged Host can no longer end up in a trailing-slash redirect `Location` (issue #808). Unset keeps the previous behaviour; when you set it, include the Host your health probes use.
+- `geo-web`: the id of a temporary report (`/report/{id}`) is now a keyed HMAC-SHA256 of the URL instead of a plain hash, so it cannot be computed from a domain name (issue #807). Set `GEO_REPORT_ID_SECRET` to keep ids stable across restarts and workers; without it a random per-process key is used. The report cache is in memory, so a restart already dropped every report.
+
 ### Added
 - Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
-
 - `G-AUTHOR-ENTITY`, an informational Google AI check worth 0 points: it reports whether an Article author is a Person with a name and at least one `sameAs` URL ("An author entity with a profile link is present"). The author can be an object, an array or an `@id` reference to a Person node in the same JSON-LD; an unresolved `@id` is reported as a warning, and plain-string or Organization authors do not count. `G-BYLINE` is unchanged. The score does not change, but `google_ai.checks` in the JSON, SARIF and JUnit output lists one more check (#714).
 
 ### Fixed

@@ -5,7 +5,8 @@ Run after ``python -m build``:  python scripts/check_dist.py dist/*
 Checks, per archive:
   - the file is not larger than MAX_BYTES (a CLI has no business shipping megabytes);
   - no ``__pycache__`` directory and no ``.pyc`` file;
-  - no ``.po`` source: only the compiled ``.mo`` belongs to the package (#135).
+  - no ``.po`` source: only the compiled ``.mo`` belongs to the package (#135);
+  - no dotenv or key file (``.env``, ``.env.*``, ``*.pem``, ``*.key``); the ``.example`` templates are allowed.
 Exit code 0 when every archive passes, 1 otherwise. Standard library only.
 """
 
@@ -17,6 +18,14 @@ import zipfile
 from pathlib import Path
 
 MAX_BYTES = 5 * 1024 * 1024
+_TEMPLATE_NAMES = {".env.example", ".env.sample", ".env.template"}
+
+
+def _is_secret_file(name: str) -> bool:
+    base = name.rsplit("/", 1)[-1]
+    if base in _TEMPLATE_NAMES:
+        return False
+    return base == ".env" or base.startswith(".env.") or base.endswith((".pem", ".key"))
 
 
 def _names(path: Path) -> list[str]:
@@ -38,6 +47,8 @@ def problems(path: Path) -> list[str]:
         found.append(f"{path.name}: contains __pycache__ or .pyc files")
     if any(n.endswith(".po") for n in names):
         found.append(f"{path.name}: contains .po sources (only .mo belongs in the package)")
+    if any(_is_secret_file(n) for n in names):
+        found.append(f"{path.name}: contains a dotenv or key file (.env, .pem, .key)")
     return found
 
 

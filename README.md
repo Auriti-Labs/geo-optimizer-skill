@@ -288,7 +288,7 @@ Treat AI visibility like test coverage. The GitHub Action scores your site, fail
 
 ```yaml
 # .github/workflows/geo.yml
-- uses: Auriti-Labs/geo-optimizer-skill@v4.33.0
+- uses: Auriti-Labs/geo-optimizer-skill@v4.34.1
   with:
     url: https://yoursite.com
     min-score: 70        # fail the build below 70
@@ -491,7 +491,7 @@ Yes. *AI Search Engineering: A Technical Guide to Generative Engine Optimization
 
 ## Roadmap
 
-Focused release waves, not noisy patches: 114 releases since February 2026, currently **v4.33.0**. Next up is the v5.0 cycle — signal architecture, retrieval surface analysis, and scoring recalibration. Calendar and direction: [docs/ROADMAP.md](docs/ROADMAP.md).
+Focused release waves, not noisy patches: 114 releases since February 2026, currently **v4.34.1**. Next up is the v5.0 cycle — signal architecture, retrieval surface analysis, and scoring recalibration. Calendar and direction: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
@@ -506,6 +506,17 @@ pytest tests/ -v   # 2,900+ tests, HTTP mocked
 [Bug reports](https://github.com/Auriti-Labs/geo-optimizer-skill/issues/new?template=bug_report.yml) · [Feature requests](https://github.com/Auriti-Labs/geo-optimizer-skill/issues/new?template=feature_request.yml) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 **Security:** every URL input is validated against private IP ranges (RFC 1918, loopback, link-local, cloud metadata) with DNS pinning before any request. Report vulnerabilities via [SECURITY.md](SECURITY.md).
+
+---
+
+## Sponsors
+
+GEO Optimizer is MIT-licensed and free to use. Sponsors fund new checks and keep the engine maintained; a sponsorship does not change how any site is scored.
+
+<!-- Sponsor logos go here, one per line, linked to the sponsor's own site. -->
+*Sponsor logos: places are open.*
+
+Packages, availability and audience numbers: **[geoready.dev/sponsors](https://geoready.dev/sponsors/)**. You can also use [GitHub Sponsors](https://github.com/sponsors/auriti).
 
 ---
 
