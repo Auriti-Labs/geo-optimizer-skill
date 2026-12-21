@@ -510,6 +510,28 @@ def test_badge_happy_path_restituisce_svg(client):
     assert b"<svg" in response.content
 
 
+def test_badge_etag_non_rivela_l_id_del_report(client):
+    """/badge e' pubblico: il suo ETag non deve contenere l'id di /report/{id} (issue #807)."""
+    from geo_optimizer.web.app import _cache_key
+
+    mock_result = _make_mock_audit_result(score=75, band="good")
+
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        response = client.get("/badge?url=https://example.com")
+
+    etag = response.headers["etag"]
+    report_id = _cache_key("https://example.com")
+
+    assert etag.endswith('-75"')
+    assert report_id not in etag
+    # lo stesso URL e lo stesso score danno lo stesso ETag (la cache HTTP continua a funzionare)
+    with patch("geo_optimizer.core.audit.run_full_audit", return_value=mock_result):
+        assert client.get("/badge?url=https://example.com").headers["etag"] == etag
+    tag = etag[1:-1].rsplit("-", 1)[0]  # '"<tag>-<score>"' -> '<tag>'
+    assert tag != report_id
+    assert client.get(f"/report/{tag}").status_code == 404
+
+
 def test_api_audit_timeout_points_to_the_cli(client):
     """POST /api/audit that times out answers 504 and says the CLI has no 60 s cap."""
     import asyncio
@@ -681,6 +703,11 @@ def test_allowed_hosts_rifiuta_gli_host_non_elencati_con_400():
 
 def test_allowed_hosts_ignora_spazi_e_voci_vuote():
     assert _probe_hosts(" geoready.dev , ,", ["geoready.dev", "evil.example"]) == ["200", "400"]
+
+
+def test_allowed_hosts_non_distingue_le_maiuscole_nella_configurazione():
+    """Un valore scritto con le maiuscole non deve bloccare gli host corretti."""
+    assert _probe_hosts("GeoReady.Dev", ["geoready.dev", "evil.example"]) == ["200", "400"]
 
 
 # ─── Test: report id is not derivable from the URL (issue #807) ───────────────
