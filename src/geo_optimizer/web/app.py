@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import hashlib
+import hmac
 import logging
 import mimetypes
 import os
@@ -387,13 +388,21 @@ _CACHE_TTL = 3600
 _MAX_CACHE_SIZE = 500
 
 
+# Report ids are cache keys, so they must not be computable from a URL: with a plain hash anyone who
+# knows a domain can fetch its cached report from /report/{id} (issue #807). The hash is keyed with a
+# secret. GEO_REPORT_ID_SECRET keeps ids stable across restarts and workers; without it a random
+# per-process key is used, which is enough because the cache lives in memory.
+_REPORT_ID_KEY: bytes = (os.environ.get("GEO_REPORT_ID_SECRET") or "").encode() or secrets.token_bytes(32)
+
+
 def _cache_key(url: str) -> str:
-    """Generate cache key from URL.
+    """Generate cache key (and report id) from URL.
 
     Fix #103: uses the first 32 hex characters (128 bits) instead of 16 (64 bits)
-    to drastically reduce collision risk.
+    to drastically reduce collision risk. Issue #807: keyed HMAC-SHA256, so the id
+    cannot be derived from the URL alone.
     """
-    return hashlib.sha256(url.lower().strip().encode()).hexdigest()[:32]
+    return hmac.new(_REPORT_ID_KEY, url.lower().strip().encode(), hashlib.sha256).hexdigest()[:32]
 
 
 async def _get_cached(url: str) -> dict | None:
