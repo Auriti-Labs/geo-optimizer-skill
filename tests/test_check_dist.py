@@ -50,6 +50,17 @@ def test_oversize_fails(tmp_path, monkeypatch):
     assert any("limit" in m for m in check_dist.problems(_wheel(tmp_path, ["pkg/a.py"])))
 
 
+def test_dotenv_and_key_files_fail(tmp_path):
+    assert check_dist.problems(_sdist(tmp_path, ["pkg-1.0/" + ".env"]))
+    assert check_dist.problems(_sdist(tmp_path, ["pkg-1.0/" + ".env.production"]))
+    assert check_dist.problems(_wheel(tmp_path, ["pkg/server.pem"]))
+    assert check_dist.problems(_wheel(tmp_path, ["pkg/private.key"]))
+
+
+def test_dotenv_templates_are_allowed(tmp_path):
+    assert check_dist.problems(_sdist(tmp_path, ["pkg-1.0/" + ".env.example"])) == []
+
+
 def test_main_exit_codes(tmp_path):
     assert check_dist.main([str(_wheel(tmp_path, ["pkg/a.py"]))]) == 0
     assert check_dist.main([str(_sdist(tmp_path, ["pkg-1.0/x.pyc"]))]) == 1
