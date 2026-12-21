@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Security
+- `geo-web`: the id of a temporary report (`/report/{id}`) is now a keyed HMAC-SHA256 of the URL instead of a plain hash, so it cannot be computed from a domain name (issue #807). Set `GEO_REPORT_ID_SECRET` to keep ids stable across restarts and workers; without it a random per-process key is used. The report cache is in memory, so a restart already dropped every report.
+
 ### Added
 - Perplexity requests to `api.perplexity.ai` now send the `X-Pplx-Integration: geo-optimizer-skill` attribution header by default; set `GEO_LLM_DISABLE_ATTRIBUTION=1` to opt out.
 

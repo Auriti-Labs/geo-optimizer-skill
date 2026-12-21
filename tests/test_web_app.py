@@ -637,6 +637,40 @@ def test_report_id_valido_con_report_in_cache_ritorna_html(client):
     assert response.headers["x-robots-tag"] == "noindex, nofollow"
 
 
+# ─── Test: report id is not derivable from the URL (issue #807) ───────────────
+
+
+def test_cache_key_non_e_lo_sha256_semplice_dell_url():
+    """L'id del report non si calcola dal solo URL: l'hash e' firmato con un segreto."""
+    import hashlib
+
+    from geo_optimizer.web.app import _HEX_ID_RE, _cache_key
+
+    url = "https://example.com"
+    key = _cache_key(url)
+
+    assert key != hashlib.sha256(url.encode()).hexdigest()[:32]
+    assert _HEX_ID_RE.match(key)
+    # stabile nello stesso processo e insensibile a maiuscole e spazi, come prima
+    assert key == _cache_key("  HTTPS://EXAMPLE.COM ")
+
+
+def test_cache_key_cambia_con_il_segreto():
+    """Con un altro segreto lo stesso URL produce un altro id."""
+    import geo_optimizer.web.app as app_module
+
+    original = app_module._REPORT_ID_KEY
+    try:
+        app_module._REPORT_ID_KEY = b"a" * 32
+        first = app_module._cache_key("https://example.com")
+        app_module._REPORT_ID_KEY = b"b" * 32
+        second = app_module._cache_key("https://example.com")
+    finally:
+        app_module._REPORT_ID_KEY = original
+
+    assert first != second
+
+
 # ─── Test: _verify_bearer_token ───────────────────────────────────────────────
 
 
