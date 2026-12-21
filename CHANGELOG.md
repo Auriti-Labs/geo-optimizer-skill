@@ -9,6 +9,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ---
 
+## [4.34.1] — 2026-12-21
+
+### Security
+- `geo-web`: version 4.34.0 shipped with the ETag of `GET /badge` still carrying the report id. Upgrade to 4.34.1.
+- `geo-web`: the `ETag` of `GET /badge` no longer contains the report id. It carried the same keyed hash as `/report/{id}`, and `/badge` needs no token, so anyone who knew a domain could read the id from the header and open the report. The ETag now uses a separate HMAC context (issue #807).
+- `geo-web`: `ALLOWED_HOSTS` entries are matched case-insensitively. A value written with capitals used to answer 400 to every request, including the correct Host.
+
+### Changed
+- The package check run before publishing now also rejects environment and private key files inside the sdist or the wheel.
+
+---
+
 ## [4.34.0] — 2026-12-21
 
 ### Security

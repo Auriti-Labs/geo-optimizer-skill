@@ -252,7 +252,7 @@ app.add_middleware(
 # separated, e.g. "geoready.dev,www.geoready.dev") any other Host is answered with 400. Unset keeps
 # the old behaviour. Add the Host your health probes send (for example 127.0.0.1 or localhost).
 # Added last so it runs first, before the other middleware see the request.
-_ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+_ALLOWED_HOSTS = [h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 if _ALLOWED_HOSTS:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS, www_redirect=False)
 
@@ -413,6 +413,16 @@ def _cache_key(url: str) -> str:
     cannot be derived from the URL alone.
     """
     return hmac.new(_REPORT_ID_KEY, url.lower().strip().encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _badge_etag(url: str, score: int) -> str:
+    """ETag of a badge response.
+
+    /badge needs no token, so the ETag must never carry the report id: anyone could read it and open
+    /report/{id}. It is derived with a different HMAC context, so it cannot be turned into the id.
+    """
+    tag = hmac.new(_REPORT_ID_KEY, b"badge-etag|" + url.lower().strip().encode(), hashlib.sha256).hexdigest()[:32]
+    return f'"{tag}-{score}"'
 
 
 async def _get_cached(url: str) -> dict | None:
@@ -1395,7 +1405,7 @@ async def badge(
         media_type="image/svg+xml",
         headers={
             "Cache-Control": "public, max-age=3600",
-            "ETag": f'"{_cache_key(url)}-{score}"',
+            "ETag": _badge_etag(url, score),
         },
     )
 
