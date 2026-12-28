@@ -1,0 +1,70 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Juan Camilo Auriti",
+    "email": "info@geoready.dev",
+    "description": "Founder and sole core maintainer of GEO Optimizer, an MIT-licensed toolkit for technical web accessibility and AI search discovery audits.",
+    "webpageUrl": {
+      "url": "https://github.com/auriti"
+    }
+  },
+  "projects": [
+    {
+      "guid": "geo-optimizer-skill",
+      "name": "GEO Optimizer",
+      "description": "Open-source Python CLI, library, MCP server and GitHub Action for independently auditing technical accessibility, structured data and discovery signals for AI search. The core is usable locally without a hosted subscription. In December 2026 the repository had roughly 1,500 stars and 188 forks; the public github/gh-aw daily audit workflow demonstrates third-party use (https://github.com/github/gh-aw/blob/main/.github/workflows/daily-geo-optimizer.md). Funding would sustain the open-source engine, not the separate commercial GeoReady SaaS.",
+      "webpageUrl": {
+        "url": "https://github.com/Auriti-Labs/geo-optimizer-skill"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Auriti-Labs/geo-optimizer-skill"
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "python",
+        "developer-tools",
+        "cli",
+        "mcp",
+        "ai",
+        "web",
+        "testing",
+        "open-source"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/auriti",
+        "description": "Support the sole maintainer via GitHub Sponsors."
+      },
+      {
+        "guid": "bank-transfer",
+        "type": "bank",
+        "description": "Institutional grants by bank transfer; payment details provided privately if selected."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "oss-maintenance-2027",
+        "status": "active",
+        "name": "2027 open-source maintenance and interoperability",
+        "description": "Proposed $10,000 funding for documented maintainer time ($6,500), independent reproducibility and interoperability fixtures and documentation ($2,500), and open-source CI/release infrastructure ($1,000). Work funded separately by other grants will not be charged twice; scope will be revised if overlapping funding is awarded.",
+        "amount": 10000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "github-sponsors",
+          "bank-transfer"
+        ]
+      }
+    ]
+  }
+}
