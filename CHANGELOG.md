@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 ### Added
 - MCP server: `geo_audit` receipt includes the real HTTP `attempts` count extracted from `with_retry` and `urllib3` retry history, without altering the retry policy or HTTP limits. The value is the highest attempt count on any single hop of the homepage request: redirects are not counted, the async path always reports 1, and requests rejected before any HTTP call or served from the cache report 1 (#557).
 
+### Fixed
+- `geo logs` (text, JSON and `POST /api/logs`): the period and each bot's `first_seen` / `last_seen` follow time instead of alphabetical order, so a log that crosses a month end no longer shows `01/Dec → 30/Nov`. UTC offsets are taken into account; timestamps that cannot be read are left out when others can be. The strings are still printed as the log wrote them.
+
 ---
 
 ## [4.34.1] — 2026-12-21
