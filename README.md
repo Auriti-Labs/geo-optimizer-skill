@@ -429,6 +429,16 @@ It covers how answer engines discover and use web content — keeping documented
 
 ---
 
+## Optional training
+
+GeoReady Academy — AI Search Audit Sprint shows how to use GEO Optimizer Skill in a repeatable audit: fixed questions, repeated checks, stated denominators, worksheets, and reproducible technical exercises for canonical tags, noindex, and missing content.
+
+The training is optional, for people who want to use the engine in client work. GEO Optimizer Skill stays free under the MIT licence. No feature is locked behind the course, and the Academy is not a paid version of the CLI.
+
+Details and free preview: https://geoready.gumroad.com/l/ai-search-audit-sprint?utm_source=github&utm_medium=readme&utm_campaign=launch
+
+---
+
 ## Related tools
 
 GEO Optimizer scores **input-side readiness** — the signals that make a site reachable, parseable, and citable. Outside the lightweight `geo citations` check, it does not observe what engines say about a brand, and it does not cover Chinese answer engines such as Doubao, Qwen, or Yuanbao (DeepSeek is available as a `geo citations` provider).
