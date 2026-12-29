@@ -58,6 +58,7 @@ from geo_optimizer.models.config import (  # noqa: F401 (VALUABLE_SCHEMAS re-exp
     CATEGORY_MAX,
     CATEGORY_MAX_BY_VERSION,
     CITATION_BOTS,
+    CITATION_BOTS_DISPLAY,
     CONTENT_MIN_WORDS,
     DEFAULT_SCORE_VERSION,
     KEYWORD_STUFFING_THRESHOLD,
@@ -239,7 +240,11 @@ def build_categorized_recommendations(
                 "server error or timeout as a full block, so fix the response before anything else"
             )
     elif not robots.citation_bots_ok:
-        _h_robots.append(f"Update robots.txt to include all AI bots ({ROBOTS_KEY_BOTS_DISPLAY})")
+        # The finding is about the bots that decide citation_bots_ok; training tokens are a separate choice.
+        _h_robots.append(
+            f"Update robots.txt to allow the AI search bots ({CITATION_BOTS_DISPLAY}); blocking training tokens "
+            "such as GPTBot or Google-Extended is a separate choice"
+        )
     # gap #8: Crawl-delay slows AI crawlers — flag when > 10s
     _crawl_delay = getattr(robots, "crawl_delay", None)
     if _crawl_delay is not None and _crawl_delay > 10:
