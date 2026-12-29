@@ -81,8 +81,9 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/auriti-labs/geo-optimizer-skill"
-Documentation = "https://github.com/Auriti-Labs/geo-optimizer-skill#readme"
+Homepage = "https://geoready.dev/"
+Documentation = "https://geoready.dev/docs/"
+Pricing = "https://geoready.dev/pricing/"
 Repository = "https://github.com/auriti-labs/geo-optimizer-skill"
 Issues = "https://github.com/auriti-labs/geo-optimizer-skill/issues"
 
