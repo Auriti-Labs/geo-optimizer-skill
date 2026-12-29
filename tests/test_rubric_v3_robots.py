@@ -31,11 +31,23 @@ def _score(robots: RobotsResult, version: int) -> int:
 ABSENT = RobotsResult(found=False, status_code=404)  # no robots.txt: crawlers may fetch everything
 WILDCARD = RobotsResult(found=True, bots_allowed=["GPTBot"], citation_bots_ok=True, citation_bots_explicit=False)
 EXPLICIT = RobotsResult(found=True, bots_allowed=["GPTBot"], citation_bots_ok=True, citation_bots_explicit=True)
-SOME = RobotsResult(found=True, bots_allowed=["GPTBot"], bots_blocked=["ClaudeBot"], citation_bots_ok=False)
-BLOCKED = RobotsResult(found=True, bots_blocked=["GPTBot", "ClaudeBot"], citation_bots_ok=False)
+SOME = RobotsResult(found=True, bots_allowed=["GPTBot"], bots_blocked=["PerplexityBot"], citation_bots_ok=False)
+# the same shape with a training token blocked: no access for answers is restricted
+SOME_TRAINING = RobotsResult(found=True, bots_allowed=["GPTBot"], bots_blocked=["ClaudeBot"], citation_bots_ok=False)
+BLOCKED = RobotsResult(found=True, bots_blocked=["OAI-SearchBot", "PerplexityBot"], citation_bots_ok=False)
 UNREADABLE = RobotsResult(found=False, status_code=503)  # server error: crawlers assume a full block
 # a file with no rule for any AI bot (empty, or only a Sitemap line): every bot is "missing"
 NO_AI_RULES = RobotsResult(found=True, bots_missing=["GPTBot", "ClaudeBot"], citation_bots_ok=False)
+# no generic group, only training opt-outs: a choice about model training, not about access for answers
+TRAINING_ONLY = RobotsResult(
+    found=True,
+    bots_missing=["OAI-SearchBot", "PerplexityBot"],
+    bots_blocked=["Google-Extended", "GPTBot", "CCBot"],
+    citation_bots_ok=False,
+)
+SEARCH_BLOCKED = RobotsResult(
+    found=True, bots_missing=["GPTBot"], bots_blocked=["PerplexityBot"], citation_bots_ok=False
+)
 
 
 class TestVersionTable:
@@ -59,8 +71,11 @@ class TestRobotsScore:
             (WILDCARD, 11, 14),  # wildcard permission is as good as an explicit one
             (EXPLICIT, 14, 14),
             (SOME, 11, 11),  # only some bots allowed: partial in both
+            (SOME_TRAINING, 11, 14),  # only a training token blocked: v3+ reads it as no restriction
             (BLOCKED, 3, 0),  # v2 paid 3 points for the file existing
             (NO_AI_RULES, 3, 14),  # restricts nothing, same as a missing file
+            (TRAINING_ONLY, 3, 14),  # training opt-outs restrict no access for answers
+            (SEARCH_BLOCKED, 3, 0),  # a search bot blocked is still a restriction
             (UNREADABLE, 0, 0),  # could not be read: no points in v3
         ],
     )
@@ -69,7 +84,18 @@ class TestRobotsScore:
         assert _score(robots, 3) == v3
 
     def test_v3_never_exceeds_the_category_maximum(self):
-        for robots in (ABSENT, WILDCARD, EXPLICIT, SOME, BLOCKED, NO_AI_RULES, UNREADABLE):
+        for robots in (
+            ABSENT,
+            WILDCARD,
+            EXPLICIT,
+            SOME,
+            SOME_TRAINING,
+            BLOCKED,
+            NO_AI_RULES,
+            TRAINING_ONLY,
+            SEARCH_BLOCKED,
+            UNREADABLE,
+        ):
             assert _score(robots, 3) <= CATEGORY_MAX_BY_VERSION[3]["robots"]
 
 
@@ -188,3 +214,18 @@ class TestUnreadableRobots:
         assert self._recs(ABSENT) == []
         assert any("could not be read (HTTP 503)" in t for t in self._recs(UNREADABLE))
         assert any("no response" in t for t in self._recs(RobotsResult(found=False, status_code=0)))
+
+
+@pytest.mark.parametrize("version", [3, 4, 5, 6])
+def test_a_google_extended_block_alone_never_costs_robots_points(version):
+    """Same file with and without a Google-Extended group: no generic group, only a Sitemap line."""
+    from types import SimpleNamespace
+
+    from geo_optimizer.core.audit_robots import _audit_robots_from_response
+
+    def points(text: str) -> int:
+        robots = _audit_robots_from_response(SimpleNamespace(status_code=200, text=text), wildcards=version >= 5)
+        return _score(robots, version)
+
+    base = "Sitemap: https://example.com/sitemap.xml\n"
+    assert points(base + "\nUser-agent: Google-Extended\nDisallow: /\n") == points(base)

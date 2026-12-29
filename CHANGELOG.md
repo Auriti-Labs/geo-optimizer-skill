@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · [SemVer](https://semv
 
 ## [Unreleased]
 
+### Changed
+- Rubrics v3 to v6, robots.txt: a file with no generic group that blocks only training tokens (`Google-Extended`, `GPTBot`, `CCBot` and the rest of the training tier) now scores like a file that blocks no AI bot, instead of 0 robots points. Those tokens are a choice about model training, not about access for answers: blocking Google-Extended, for example, does not by itself remove a site from Google AI Overviews. Scores can only go up, and only for such files; v1 and v2 are unchanged. A block on any search or user bot still counts as a restriction.
+
 ### Added
 - MCP server: `geo_audit` receipt includes the real HTTP `attempts` count extracted from `with_retry` and `urllib3` retry history, without altering the retry policy or HTTP limits. The value is the highest attempt count on any single hop of the homepage request: redirects are not counted, the async path always reports 1, and requests rejected before any HTTP call or served from the cache report 1 (#557).
 

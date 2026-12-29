@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 
 from geo_optimizer.models.config import (
+    BOT_TIERS,
     CATEGORY_MAX_BY_VERSION,
     CATEGORY_MAX_V2,
     CONTENT_MIN_WORDS,
@@ -141,8 +142,10 @@ def _score_robots(robots, w: dict = SCORING, partial: int = ROBOTS_PARTIAL_SCORE
         else:
             # Allowed only via wildcard: partial score
             s += partial
-    elif w.get("robots_wildcard_full", 0) and not robots.bots_blocked:
-        # v3: a file that blocks no AI bot (empty, sitemap-only) restricts nothing, like a missing one
+    elif w.get("robots_wildcard_full", 0) and not [b for b in robots.bots_blocked if b not in BOT_TIERS["training"]]:
+        # v3: a file that blocks no AI bot (empty, sitemap-only) restricts nothing, like a missing one. A block on
+        # training tokens only (Google-Extended, GPTBot, CCBot...) is a choice about model training, not about
+        # access for answers, so it does not count as a restriction here.
         s += w.get("robots_citation_ok", 0)
     elif robots.bots_allowed:
         s += partial
