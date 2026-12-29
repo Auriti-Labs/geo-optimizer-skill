@@ -172,3 +172,5 @@ Added in v1 for platform consumers (analytics dashboard, gate service):
 | `error` | an LLM provider was queried and every call failed | `null` |
 
 Readers must treat the two fields as nullable. `source_observation_status` is additive; the other keys are unchanged.
+
+`no_citation_answer_rate` describes the engine in that sample, not the site: when an engine answers without sources more often, every site gets fewer citations to share. A single run proves neither presence nor absence. How to read mentions, citations and answers without sources week by week: [AI mentions vs citations](https://geoready.dev/ai-mentions-vs-citations/#no-source).
