@@ -308,6 +308,14 @@ def test_batch_score_version_reaches_page_audits(mock_audit, _runtime):
     assert result.score_max == CATEGORY_MAX_V2
 
 
+def _days_ago(days: int) -> str:
+    """A timestamp relative to today: history prunes entries older than its retention window, so a fixed date
+    stops being an entry once enough calendar time has passed (this test failed from 2027-01-01 on a date of 2026-10)."""
+    from datetime import datetime, timedelta, timezone
+
+    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+
 def test_history_never_compares_scores_across_rubric_versions(tmp_path):
     import sqlite3
 
@@ -328,9 +336,9 @@ def test_history_never_compares_scores_across_rubric_versions(tmp_path):
     store = HistoryStore(db)
     HistoryStore(db)  # seconda inizializzazione: migrazione idempotente
 
-    old = AuditResult(url="https://x.test", score=90, score_version=1, timestamp="2026-10-01T00:00:00+00:00")
+    old = AuditResult(url="https://x.test", score=90, score_version=1, timestamp=_days_ago(10))
     store.save_audit_result(old)
-    new = AuditResult(url="https://x.test", score=60, score_version=2, timestamp="2026-10-09T00:00:00+00:00")
+    new = AuditResult(url="https://x.test", score=60, score_version=2, timestamp=_days_ago(9))
     entry = store.save_audit_result(new)
     history = store.build_history_result("https://x.test")
 
@@ -338,7 +346,7 @@ def test_history_never_compares_scores_across_rubric_versions(tmp_path):
     assert history.regression_detected is False and history.score_delta is None
     assert [e.score_version for e in history.entries] == [2, 1]
 
-    worse = AuditResult(url="https://x.test", score=50, score_version=2, timestamp="2026-10-10T00:00:00+00:00")
+    worse = AuditResult(url="https://x.test", score=50, score_version=2, timestamp=_days_ago(8))
     store.save_audit_result(worse)
     assert store.build_history_result("https://x.test").regression_detected is True
 
