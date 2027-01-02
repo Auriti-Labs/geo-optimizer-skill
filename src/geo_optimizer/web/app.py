@@ -1664,6 +1664,7 @@ def _audit_result_to_dict(result) -> dict:
             "bots_blocked": result.robots.bots_blocked,
             "bots_missing": result.robots.bots_missing,
             "bots_partial": result.robots.bots_partial,
+            "bot_access": [dataclasses.asdict(a) for a in result.robots.bot_access],
         },
         # Alias keys used by analytics_dashboard and gate_service CATEGORY_KEY_MAP
         "robots_citation_ok": result.robots.citation_bots_ok,
@@ -1754,6 +1755,20 @@ def _cached_str(block, key: str) -> str:
     return value if isinstance(value, str) else ""
 
 
+def _cached_bot_access(block) -> list:
+    """Rebuild the per-crawler access list from a cached robots block; entries that do not fit the model are dropped."""
+    from geo_optimizer.models.results import BotAccess
+
+    raw = block.get("bot_access", []) if isinstance(block, dict) else []
+    out = []
+    for item in raw if isinstance(raw, list) else []:
+        try:
+            out.append(BotAccess(**item))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def _dict_to_audit_result(data: dict):
     """Reconstruct AuditResult from dictionary (for HTML report)."""
     from geo_optimizer.models.results import (
@@ -1785,6 +1800,7 @@ def _dict_to_audit_result(data: dict):
             bots_missing=r.get("bots_missing", []),
             bots_partial=r.get("bots_partial", []),
             ai_training_group=_cached_str(data.get("robots"), "ai_training_group"),
+            bot_access=_cached_bot_access(data.get("robots")),
         ),
         llms=LlmsTxtResult(
             found=ll.get("found", False),

@@ -33,6 +33,11 @@ class AgentRules:
     disallow: list[str] = field(default_factory=list)
     # gap #8: Crawl-delay directive (seconds), None if not set
     crawl_delay: float | None = None
+    # Provenance: 1-based line (in the parsed text) of the User-agent line that opened this agent's record, and of
+    # every Allow/Disallow, parallel to ``allow`` and ``disallow``. Informational: no score reads them.
+    line: int = 0
+    allow_lines: list[int] = field(default_factory=list)
+    disallow_lines: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -82,7 +87,7 @@ def parse_robots_txt(content: str) -> dict[str, AgentRules]:
     current_agents: list[str] = []
     last_was_agent = False
 
-    for line in content.splitlines():
+    for lineno, line in enumerate(content.splitlines(), start=1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -94,7 +99,7 @@ def parse_robots_txt(content: str) -> dict[str, AgentRules]:
             if not last_was_agent:
                 current_agents = []
             if agent not in agent_rules:
-                agent_rules[agent] = AgentRules()
+                agent_rules[agent] = AgentRules(line=lineno)
             current_agents.append(agent)
             last_was_agent = True
         elif lower.startswith("disallow:"):
@@ -102,12 +107,14 @@ def parse_robots_txt(content: str) -> dict[str, AgentRules]:
             path = path.split("#")[0].strip()
             for agent in current_agents:
                 agent_rules[agent].disallow.append(path)
+                agent_rules[agent].disallow_lines.append(lineno)
             last_was_agent = False
         elif lower.startswith("allow:"):
             path = line.split(":", 1)[1].strip()
             path = path.split("#")[0].strip()
             for agent in current_agents:
                 agent_rules[agent].allow.append(path)
+                agent_rules[agent].allow_lines.append(lineno)
             last_was_agent = False
         elif lower.startswith("crawl-delay:"):
             # gap #8: parse Crawl-delay per-agent directive
@@ -230,6 +237,25 @@ def _is_path_allowed(path: str, rules: AgentRules, *, wildcards: bool = False) -
                 best_decision = True
 
     return best_decision
+
+
+def decisive_rule(rules: AgentRules, path: str, *, wildcards: bool = False) -> tuple[str, str, int] | None:
+    """The rule that settles ``path`` for one agent's record, as ``(directive, pattern, line)``, or None.
+
+    Same longest-match reading as ``_is_path_allowed`` (RFC 9309 §2.2.2: the longest matching pattern wins, Allow wins a
+    tie). ``line`` is 0 when the record carries no line numbers. Informational: the score never reads it.
+    """
+    best: tuple[str, str, int] | None = None
+    best_length = -1
+    for i, pattern in enumerate(rules.disallow):
+        if pattern and _rule_matches(pattern, path, wildcards=wildcards) and len(pattern) > best_length:
+            best_length = len(pattern)
+            best = ("Disallow", pattern, rules.disallow_lines[i] if i < len(rules.disallow_lines) else 0)
+    for i, pattern in enumerate(rules.allow):
+        if pattern and _rule_matches(pattern, path, wildcards=wildcards) and len(pattern) >= best_length:
+            best_length = len(pattern)
+            best = ("Allow", pattern, rules.allow_lines[i] if i < len(rules.allow_lines) else 0)
+    return best
 
 
 def classify_bot(

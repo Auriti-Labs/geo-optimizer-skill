@@ -25,6 +25,7 @@
 | Check | What it detects |
 |-------|-----------------|
 | **CDN Crawler Access** | Does Cloudflare/Akamai/Vercel block GPTBot, ClaudeBot, PerplexityBot? |
+| **Robots access provenance** | For each tracked AI crawler: allowed or blocked, and where the decision comes from: its own `User-agent` group, a generic `User-agent: *` rule (it is not named), or a generic rule behind an allowlist of named agents. Shows the decisive rule with its line, and keeps search crawlers apart from training crawlers. Never scored |
 | **JS Rendering** | Is content accessible without JavaScript? SPA framework detection |
 | **WebMCP Readiness** | WebMCP (W3C draft, Chrome origin trial): `registerTool()` calls, declarative `toolname` attributes (explainer only), `potentialAction` schema |
 | **Negative Signals** | 8 anti-citation signals: CTA overload, popups, thin content, keyword stuffing, missing author, boilerplate ratio |
