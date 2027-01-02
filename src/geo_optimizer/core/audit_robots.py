@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from urllib.parse import urljoin
 
+from geo_optimizer.core.robots_access import bot_access_for, bot_access_unreadable
 from geo_optimizer.models.config import AI_BOTS, AI_TRAINING_ROBOTS_GROUP, CITATION_BOTS
 from geo_optimizer.models.results import RobotsResult
 from geo_optimizer.utils.http import fetch_url
@@ -29,11 +30,15 @@ def audit_robots_txt(base_url: str, bots: dict | None = None) -> RobotsResult:
     result = RobotsResult()
     result.status_code = int(getattr(r, "status_code", 0) or 0) if r is not None else 0
 
+    effective_bots = bots if bots is not None else AI_BOTS
+
     if err or not r:
+        result.bot_access = bot_access_unreadable(effective_bots, result.status_code)
         return result
 
     # Only 200 responses contain a valid robots.txt (403, 500, etc. do not)
     if r.status_code != 200:
+        result.bot_access = bot_access_unreadable(effective_bots, result.status_code)
         return result
 
     result.found = True
@@ -43,11 +48,9 @@ def audit_robots_txt(base_url: str, bots: dict | None = None) -> RobotsResult:
     # Parse robots.txt into structured rules
     agent_rules = parse_robots_txt(content)
 
-    # Use provided bots or fall back to AI_BOTS default
-    effective_bots = bots if bots is not None else AI_BOTS
-
     # Classify each AI bot
     for bot, description in effective_bots.items():
+        result.bot_access.append(bot_access_for(bot, description, agent_rules))
         bot_status = classify_bot(bot, description, agent_rules)
 
         if bot_status.status == "missing":
@@ -100,16 +103,20 @@ def _audit_robots_from_response(
     # requests.Response is falsy for 4xx/5xx, so the status is read before the `not r` shortcut
     result.status_code = int(getattr(r, "status_code", 0) or 0) if r is not None else 0
 
-    if not r or r.status_code != 200:
-        return result
-
     effective_bots = bots if bots is not None else AI_BOTS
+
+    if not r or r.status_code != 200:
+        result.bot_access = bot_access_unreadable(effective_bots, result.status_code)
+        return result
 
     result.found = True
     content = r.text
     agent_rules = parse_robots_txt(content)
 
     for bot, description in effective_bots.items():
+        result.bot_access.append(
+            bot_access_for(bot, description, agent_rules, page_path=page_path, wildcards=wildcards)
+        )
         bot_status = classify_bot(bot, description, agent_rules, page_path=page_path, wildcards=wildcards)
 
         if bot_status.status == "missing":

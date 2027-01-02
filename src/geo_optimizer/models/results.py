@@ -32,6 +32,31 @@ class CachedResponse:
 
 
 @dataclass
+class BotAccess:
+    """How robots.txt treats one AI crawler, and where that treatment comes from. Informational: no score reads it.
+
+    ``access`` is one of ``allowed``, ``blocked_explicit`` (the group for this crawler refuses it by name),
+    ``blocked_wildcard`` (a generic ``User-agent: *`` rule refuses it; it is not named), ``blocked_allowlist`` (other
+    agents are named and allowed and a generic rule refuses every crawler not named, this one included),
+    ``partial`` (some paths refused, the rest allowed) or ``undetermined`` (``reason`` says why).
+    """
+
+    bot: str
+    tier: str  # "search", "training", "user" or "other" (see BOT_TIERS)
+    access: str
+    summary: str = ""  # one English sentence for a client or an agency
+    matched_group: str | None = None  # the User-agent record that decided: the crawler's own name or "*"
+    via_wildcard: bool = False
+    directive: str = ""  # "Disallow" or "Allow": the decisive rule
+    pattern: str = ""  # its path pattern
+    rule_line: int = 0  # 1-based line of the decisive rule in the fetched robots.txt (0 = not recorded)
+    group_line: int = 0  # line of the User-agent that opened the matched record
+    paths: list[str] = field(default_factory=list)  # paths the matched record refuses
+    named_allowed: list[str] = field(default_factory=list)  # other agents named and allowed (allowlist reading)
+    reason: str = ""  # why a reading is undetermined
+
+
+@dataclass
 class RobotsResult:
     found: bool = False
     bots_allowed: list[str] = field(default_factory=list)
@@ -52,6 +77,9 @@ class RobotsResult:
     # robots.txt group "__usage_ai-training": "" when absent (allow is the default), else "allow", "partial" or
     # "disallow". Informational only: not part of any score.
     ai_training_group: str = ""
+    # Per-crawler access with its provenance (explicit, generic rule, dated allowlist): see BotAccess. Empty when
+    # no crawler was judged. Informational only: not part of any score.
+    bot_access: list[BotAccess] = field(default_factory=list)
 
 
 # ─── llms.txt ────────────────────────────────────────────────────────────────

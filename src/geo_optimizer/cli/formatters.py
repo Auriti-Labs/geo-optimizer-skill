@@ -291,8 +291,11 @@ def format_audit_text(result: AuditResult) -> str:
         lines.append("  ✅ robots.txt found")
         for bot in result.robots.bots_allowed:
             lines.append(f"  ✅ {bot} allowed ✓")
+        access = {a.bot: a for a in result.robots.bot_access}
         for bot in result.robots.bots_blocked:
             lines.append(f"  ⚠️  {bot} blocked")
+            if bot in access:
+                lines.append(_access_detail(access[bot]))
         for bot in result.robots.bots_missing:
             lines.append(f"  ⚠️  {bot} not configured")
         if result.robots.citation_bots_ok:
@@ -1161,6 +1164,15 @@ def format_citation_quality_text(result: CitationQualityReport) -> str:
 # Sections 12-19 are diagnostics. Readers took a high "Chunk readiness" next to
 # the total as part of it, so each one says it is outside the score.
 _NOT_SCORED = "  ℹ️  Diagnostic only: not part of the 0-100 GEO score"
+
+
+def _access_detail(entry: Any) -> str:
+    """One indented line under a blocked crawler: who decided and which rule (informational, not scored)."""
+    rule = f"{entry.directive}: {entry.pattern}".strip(": ") if entry.pattern else ""
+    where = f", line {entry.rule_line}" if entry.rule_line else ""
+    group = f"User-agent: {entry.matched_group}" if entry.matched_group else ""
+    source = f" [{group}; {rule}{where}]" if group and rule else ""
+    return f"     {entry.summary}{source}"
 
 
 def _section_header(text: str) -> str:
