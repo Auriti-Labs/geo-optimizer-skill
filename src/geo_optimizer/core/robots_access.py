@@ -6,6 +6,8 @@ Read-only analysis on top of the parsed robots.txt. It never changes a score: th
 
 from __future__ import annotations
 
+from typing import Any
+
 from geo_optimizer.models.config import BOT_TIERS
 from geo_optimizer.models.results import BotAccess
 from geo_optimizer.utils.robots_parser import AgentRules, BotStatus, classify_bot, decisive_rule
@@ -77,7 +79,7 @@ def bot_access_for(
 
     rules = agent_rules[status.matched_agent] if status.matched_agent in agent_rules else AgentRules()
     directive, pattern, rule_line = _rule_for(rules, status, page_path, wildcards)
-    common = {
+    common: dict[str, Any] = {
         "bot": bot,
         "tier": tier,
         "matched_group": status.matched_agent,
